@@ -1,6 +1,9 @@
 // Supabase Edge Function: Grounded Topic Q&A Tutor (Pillar 4)
 // Deploy: npx supabase functions deploy knowledge-tutor --remote=dhmbdtogiftzijdhxsnl --no-verify-jwt --yes
-// Optional Secret: GEMINI_API_KEY (falls back cleanly to deterministic grounded citation matching if unset)
+// Supports:
+//   1) OpenAI-compatible / Nemotron chat endpoint via secrets: LLM_API_URL, LLM_API_KEY, LLM_MODEL
+//   2) Google Gemini via secret: GEMINI_API_KEY
+//   3) Zero-cost deterministic grounded citation fallback when no LLM secret is set
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -72,6 +75,9 @@ Deno.serve(async (req) => {
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
+    const llmApiUrl = Deno.env.get("LLM_API_URL") || "";
+    const llmApiKey = Deno.env.get("LLM_API_KEY") || "";
+    const llmModel = Deno.env.get("LLM_MODEL") || "";
     const geminiKey = Deno.env.get("GEMINI_API_KEY") || "";
 
     const mergedContext: ContextSnippet[] = [...clientContext];
@@ -97,69 +103,98 @@ Deno.serve(async (req) => {
       }
     }
 
-    if (!geminiKey) {
-      const fallback = deterministicGroundedReply(topicTitle, question, mergedContext);
-      return new Response(JSON.stringify({ ok: true, ...fallback }), {
-        status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
     const contextText = mergedContext
       .slice(0, 12)
       .map((c, i) => `[Source ${i + 1}: ${c.source}]\n${c.text}`)
       .join("\n\n");
 
-    const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
-      {
+    const systemInstruction = `You are TerraMatrix Academy's grounded subject tutor for "${topicTitle}".
+Answer strictly using the reference context below and standard textbook formulas in KaTeX ($...$). Cite sources inline like [IS 1893 Cl. 6.4.2]. If the question falls outside the verified reference context, explicitly say: "Not verified in the current reference pack." Keep the answer concise, technical, and educational.`;
+
+    // Priority 1: OpenAI-compatible chat provider (e.g. NVIDIA Nemotron endpoint / vLLM / OpenRouter via LLM_API_URL, LLM_API_KEY, LLM_MODEL)
+    if (llmApiUrl && llmApiKey && llmModel) {
+      const llmRes = await fetch(llmApiUrl, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(30000),
+        headers: {
+          Authorization: `Bearer ${llmApiKey}`,
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({
-          contents: [
-            {
-              role: "user",
-              parts: [
-                {
-                  text: `You are TerraMatrix Academy's grounded subject tutor for "${topicTitle}".
-Answer strictly using the reference context below and standard textbook formulas in KaTeX ($...$). Cite sources inline like [IS 1893 Cl. 6.4.2]. If the question falls outside the verified reference context, explicitly say: "Not verified in the current reference pack." Keep the answer concise, technical, and educational.
-
-REFERENCE CONTEXT:
-${contextText}
-
-STUDENT QUESTION:
-${question}`,
-                },
-              ],
-            },
+          model: llmModel,
+          temperature: 0.2,
+          max_tokens: 700,
+          messages: [
+            { role: "system", content: systemInstruction },
+            { role: "user", content: `REFERENCE CONTEXT:\n${contextText}\n\nSTUDENT QUESTION:\n${question}` },
           ],
-          generationConfig: { temperature: 0.2, maxOutputTokens: 700 },
         }),
-      }
-    );
-
-    if (!geminiRes.ok) {
-      const fallback = deterministicGroundedReply(topicTitle, question, mergedContext);
-      return new Response(JSON.stringify({ ok: true, ...fallback }), {
-        status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+
+      if (llmRes.ok) {
+        const llmData = await llmRes.json();
+        const answerText = String(llmData?.choices?.[0]?.message?.content ?? "").trim();
+        if (answerText) {
+          return new Response(
+            JSON.stringify({
+              ok: true,
+              mode: "llm-grounded",
+              model: llmModel,
+              citations: Array.from(new Set(mergedContext.slice(0, 4).map((c) => c.source))),
+              answer: answerText,
+            }),
+            { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+      }
     }
 
-    const geminiData = await geminiRes.json();
-    const answerText =
-      geminiData?.candidates?.[0]?.content?.parts?.[0]?.text ||
-      deterministicGroundedReply(topicTitle, question, mergedContext).answer;
+    // Priority 2: Optional Gemini endpoint if GEMINI_API_KEY is configured
+    if (geminiKey) {
+      const geminiRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [
+              {
+                role: "user",
+                parts: [
+                  {
+                    text: `${systemInstruction}\n\nREFERENCE CONTEXT:\n${contextText}\n\nSTUDENT QUESTION:\n${question}`,
+                  },
+                ],
+              },
+            ],
+            generationConfig: { temperature: 0.2, maxOutputTokens: 700 },
+          }),
+        }
+      );
 
-    return new Response(
-      JSON.stringify({
-        ok: true,
-        mode: "gemini-grounded",
-        citations: Array.from(new Set(mergedContext.slice(0, 4).map((c) => c.source))),
-        answer: answerText,
-      }),
-      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+      if (geminiRes.ok) {
+        const geminiData = await geminiRes.json();
+        const answerText = String(geminiData?.candidates?.[0]?.content?.parts?.[0]?.text ?? "").trim();
+        if (answerText) {
+          return new Response(
+            JSON.stringify({
+              ok: true,
+              mode: "gemini-grounded",
+              citations: Array.from(new Set(mergedContext.slice(0, 4).map((c) => c.source))),
+              answer: answerText,
+            }),
+            { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+      }
+    }
+
+    // Priority 3: Deterministic grounded excerpt retrieval (works offline / $0 cost)
+    const fallback = deterministicGroundedReply(topicTitle, question, mergedContext);
+    return new Response(JSON.stringify({ ok: true, ...fallback }), {
+      status: 200,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   } catch (err) {
     return new Response(
       JSON.stringify({ error: err instanceof Error ? err.message : "Tutor request failed" }),
