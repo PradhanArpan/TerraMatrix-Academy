@@ -23,7 +23,13 @@ type FormState = {
 
 const emptyForm: FormState = { name: "", email: "", phone: "", organisation: "", message: "" };
 
-export default function EventCatalogue({ kind }: { kind: "webinars" | "workshops" }) {
+export default function EventCatalogue({
+  kind,
+  embedded = false,
+}: {
+  kind: "webinars" | "workshops";
+  embedded?: boolean;
+}) {
   const [items, setItems] = useState<AcademyEvent[]>([]);
   const [selected, setSelected] = useState<AcademyEvent | null>(null);
   const [registeredSuccess, setRegisteredSuccess] = useState<{ event: AcademyEvent; student: FormState; linkCopied?: boolean } | null>(null);
@@ -133,14 +139,18 @@ export default function EventCatalogue({ kind }: { kind: "webinars" | "workshops
     }
   };
 
+  const Wrapper = embedded ? "div" : "main";
+
   return (
-    <main>
-      <PageIntro
-        eyebrow={kind === "webinars" ? "Live knowledge sessions" : "Applied learning events"}
-        title={kind === "webinars" ? "Ideas, evidence and expertise—live." : "Learn by doing, with expert guidance."}
-        description={description}
-        aside={<Metric value={items.length} label={`Published ${kind}`} helper="Live shared schedule" />}
-      />
+    <Wrapper>
+      {!embedded && (
+        <PageIntro
+          eyebrow={kind === "webinars" ? "Live knowledge sessions" : "Applied learning events"}
+          title={kind === "webinars" ? "Ideas, evidence and expertise—live." : "Learn by doing, with expert guidance."}
+          description={description}
+          aside={<Metric value={items.length} label={`Published ${kind}`} helper="Live shared schedule" />}
+        />
+      )}
 
       {categories.length > 2 && (
         <div className="tm3-shell" style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 30 }}>
@@ -303,6 +313,6 @@ export default function EventCatalogue({ kind }: { kind: "webinars" | "workshops
           </div>
         </div>
       )}
-    </main>
+    </Wrapper>
   );
 }

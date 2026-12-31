@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import logo from "../assets/terramatrix-logo.png";
 import { ConfirmModal, InlineNotice } from "../components/Ui";
+import { LAUNCH_FLAGS } from "../lib/launchConfig";
 import { useModalAccessibility } from "../lib/useModalAccessibility";
 import {
   clearAdminSession,
@@ -1977,27 +1978,21 @@ export default function AdminDashboard() {
             <GraduationCap size={18} />
             <span>Enrolments ({enrollments.length})</span>
           </button>
-          <button type="button" className={activeAdminTab === "payments" ? "is-active" : ""} onClick={() => setActiveAdminTab("payments")}>
-            <CreditCard size={18} />
-            <span>Payments</span>
-          </button>
+          {LAUNCH_FLAGS.showPaymentsTabInAdmin && (
+            <button type="button" className={activeAdminTab === "payments" ? "is-active" : ""} onClick={() => setActiveAdminTab("payments")}>
+              <CreditCard size={18} />
+              <span>Payments</span>
+            </button>
+          )}
           <button type="button" className={activeAdminTab === "registrations" ? "is-active" : ""} onClick={() => setActiveAdminTab("registrations")}>
             <CalendarDays size={18} />
             <span>Registrations</span>
           </button>
 
           <div className="tm3-sidebar-group-title">Taxonomies</div>
-          <button type="button" className={activeAdminTab === "categories" ? "is-active" : ""} onClick={() => setActiveAdminTab("categories")}>
+          <button type="button" className={adminSetupTabs.includes(activeAdminTab) ? "is-active" : ""} onClick={() => setActiveAdminTab("categories")}>
             <Settings2 size={18} />
-            <span>Categories</span>
-          </button>
-          <button type="button" className={activeAdminTab === "themes" ? "is-active" : ""} onClick={() => setActiveAdminTab("themes")}>
-            <FileText size={18} />
-            <span>Themes</span>
-          </button>
-          <button type="button" className={activeAdminTab === "levels" ? "is-active" : ""} onClick={() => setActiveAdminTab("levels")}>
-            <Award size={18} />
-            <span>Levels</span>
+            <span>Taxonomies</span>
           </button>
         </nav>
 
@@ -2018,14 +2013,16 @@ export default function AdminDashboard() {
           <label htmlFor="tm3-admin-mobile-tab">Workspace section</label>
           <select
             id="tm3-admin-mobile-tab"
-            value={activeAdminTab}
+            value={adminSetupTabs.includes(activeAdminTab) ? "categories" : activeAdminTab}
             onChange={(event) => setActiveAdminTab(event.target.value as AdminTab)}
           >
-            {(Object.keys(adminTabLabels) as AdminTab[]).map((tabKey) => (
-              <option key={tabKey} value={tabKey}>
-                {adminTabLabels[tabKey]}
-              </option>
-            ))}
+            {(Object.keys(adminTabLabels) as AdminTab[])
+              .filter((tabKey) => tabKey !== "themes" && tabKey !== "levels" && (LAUNCH_FLAGS.showPaymentsTabInAdmin || tabKey !== "payments"))
+              .map((tabKey) => (
+                <option key={tabKey} value={tabKey}>
+                  {tabKey === "categories" ? "Taxonomies (Categories / Themes / Levels)" : adminTabLabels[tabKey]}
+                </option>
+              ))}
           </select>
         </div>
         <header className="tm3-workspace-topbar">
@@ -2045,6 +2042,9 @@ export default function AdminDashboard() {
             </div>
             <button className="tm3-button tm3-button--outline" type="button" onClick={() => navigate("/")}>
               <Home size={15} /> Site
+            </button>
+            <button className="tm3-button tm3-button--outline tm3-mobile-signout" type="button" onClick={logoutAdmin}>
+              <LogOut size={15} aria-hidden="true" /> Sign out
             </button>
           </div>
         </header>
@@ -2695,32 +2695,53 @@ export default function AdminDashboard() {
       )}
 
       {adminSetupTabs.includes(activeAdminTab) && (
-        <TaxonomyAdminPanel
-          mode={activeAdminTab as TaxonomyMode}
-          onCategoryRenamed={(oldCategory, newCategory) => {
-            saveCourses(
-              courses.map((course) =>
-                course.category === oldCategory
-                  ? { ...course, category: newCategory }
-                  : course
-              )
-            );
-          }}
-          onLevelRenamed={(oldLevel, newLevel) => {
-            saveCourses(
-              courses.map((course) =>
-                course.level === oldLevel ? { ...course, level: newLevel } : course
-              )
-            );
-          }}
-          onThemeRenamed={(oldTheme, newTheme) => {
-            saveCourses(
-              courses.map((course) =>
-                course.theme === oldTheme ? { ...course, theme: newTheme } : course
-              )
-            );
-          }}
-        />
+        <section style={wideSection}>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 18 }} role="tablist" aria-label="Taxonomy sub-tabs">
+            {([
+              { key: "categories", label: "Categories" },
+              { key: "themes", label: "Themes" },
+              { key: "levels", label: "Levels" },
+            ] as Array<{ key: AdminTab; label: string }>).map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={activeAdminTab === tab.key}
+                className={`tm3-button ${activeAdminTab === tab.key ? "tm3-button--dark" : "tm3-button--outline"}`}
+                style={{ minHeight: 38, padding: "8px 16px" }}
+                onClick={() => setActiveAdminTab(tab.key)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+          <TaxonomyAdminPanel
+            mode={activeAdminTab as TaxonomyMode}
+            onCategoryRenamed={(oldCategory, newCategory) => {
+              saveCourses(
+                courses.map((course) =>
+                  course.category === oldCategory
+                    ? { ...course, category: newCategory }
+                    : course
+                )
+              );
+            }}
+            onLevelRenamed={(oldLevel, newLevel) => {
+              saveCourses(
+                courses.map((course) =>
+                  course.level === oldLevel ? { ...course, level: newLevel } : course
+                )
+              );
+            }}
+            onThemeRenamed={(oldTheme, newTheme) => {
+              saveCourses(
+                courses.map((course) =>
+                  course.theme === oldTheme ? { ...course, theme: newTheme } : course
+                )
+              );
+            }}
+          />
+        </section>
       )}
 
       {activeAdminTab === "courses" && (

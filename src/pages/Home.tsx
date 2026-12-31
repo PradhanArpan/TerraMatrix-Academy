@@ -78,9 +78,9 @@ const emptyForm: EnquiryForm = {
 
 const pillars = [
   { title: "Learn", description: "Structured courses, live classes and intelligent learning resources.", icon: BookOpen, to: "/student" },
-  { title: "Practice", description: "Simulations, tools, cases and applied engineering challenges.", icon: FlaskConical, to: "/student" },
-  { title: "Research", description: "Research methods, data workflows and publication support.", icon: SearchCheck, to: "/learning-videos" },
-  { title: "Collaborate", description: "Instructor communities, industry mentors and project networks.", icon: Network, to: "/instructors" },
+  { title: "Practice", description: "CBT mock tests, technical viva simulator and applied challenges.", icon: FlaskConical, to: "/exam-prep" },
+  { title: "Reference", description: "Design standards, technical handbooks, calculators and glossaries.", icon: SearchCheck, to: "/knowledge-hub" },
+  { title: "Collaborate", description: "Webinars, workshops, fellowships and industry mentor networks.", icon: Network, to: "/events" },
   { title: "Certify", description: "Verified evidence of learning, competence and professional growth.", icon: BadgeCheck, to: "/student-login" },
 ];
 

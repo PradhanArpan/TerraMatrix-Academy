@@ -90,7 +90,7 @@ export default function InstructorPage() {
                             padding: "3px 8px",
                             borderRadius: 6,
                             background: "var(--tm3-primary-soft)",
-                            color: "var(--tm3-primary)",
+                            color: "var(--tm3-primary-ink)",
                             fontSize: "0.72rem",
                             fontWeight: 750,
                             whiteSpace: "nowrap",

@@ -20,6 +20,7 @@ import {
 import logo from "../assets/terramatrix-logo.png";
 import heroImage from "../assets/hero-dam.jpg";
 import { Badge, EmptyState } from "../components/Ui";
+import { verifyStudentCredentials } from "../lib/appsScriptApi";
 import { deriveShortTitle, formatDate, formatDuration, loadCourses, type Course } from "../lib/catalogData";
 
 type EnrollmentStatus = "Enrolled" | "Course Completed" | "Certificate Issued";
@@ -69,6 +70,14 @@ export default function StudentPortal() {
     const allEvents = readArray<EventRegistration>("terramatrix_event_registrations");
     setEvents(allEvents.filter((item: EventRegistration) => item.email.toLowerCase() === parsed.email.toLowerCase() && item.phone === parsed.phone));
     setCourses(loadCourses(false));
+
+    if (parsed.email && parsed.phone) {
+      void verifyStudentCredentials(parsed.email, parsed.phone).then((remoteEnrollments) => {
+        if (remoteEnrollments && remoteEnrollments.length > 0) {
+          setEnrollments(remoteEnrollments as Enrollment[]);
+        }
+      });
+    }
   }, [navigate]);
 
   const studentName = enrollments[0]?.name || events[0]?.name || "Learner";
@@ -140,6 +149,9 @@ export default function StudentPortal() {
             <Link className="tm3-button tm3-button--outline" to="/student">
               <Compass size={16} /> Explore catalogue
             </Link>
+            <button type="button" className="tm3-button tm3-button--outline tm3-mobile-signout" onClick={logout}>
+              <LogOut size={15} aria-hidden="true" /> Sign out
+            </button>
           </div>
         </header>
 
@@ -216,7 +228,7 @@ export default function StudentPortal() {
                               {course?.title && course.title !== deriveShortTitle(course) && (
                                 <div className="tm3-course-card__full-title" style={{ margin: "0 0 6px" }}>{course.title}</div>
                               )}
-                              <p>{course?.instructorName || "TerraMatrix Instructor"} · {course?.duration || "Duration TBA"} hrs</p>
+                              <p>{course?.instructorName || "TerraMatrix Instructor"} · {course?.duration ? formatDuration(course.duration) : "Duration TBA"}</p>
                               <div className="tm3-learning-item__progress">
                                 <span style={{ width: `${progress}%` }} />
                               </div>

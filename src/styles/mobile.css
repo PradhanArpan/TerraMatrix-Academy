@@ -104,7 +104,9 @@
   .tm3-auth-form { padding: 30px 22px; }
   .tm3-workspace { display: block; }
   .tm3-workspace__sidebar { position: fixed; z-index: 1000; left: 0; right: 0; top: auto; bottom: 0; width: 100%; height: 70px; padding: 8px 12px; flex-direction: row; justify-content: center; background: var(--tm3-green-950); }
-  .tm3-workspace__brand, .tm3-workspace__sidebar-footer { display: none; }
+  .tm3-workspace__brand, .tm3-workspace__sidebar-footer, .tm3-workspace__profile, .tm3-sidebar-label, .tm3-sidebar-courses { display: none; }
+  .tm3-mobile-signout { display: inline-flex; }
+  .tm3-mobile-course-select { display: block; width: 100%; margin-bottom: 14px; }
   .tm3-workspace-nav { width: 100%; display: flex; justify-content: space-around; gap: 4px; }
   .tm3-workspace-nav button, .tm3-workspace-nav a { width: 54px; height: 54px; }
   .tm3-workspace-topbar { padding: 15px 18px; }
@@ -664,7 +666,19 @@
   display: none;
 }
 
-.tm3-app--compact .tm3-hero__proof {
+  .tm3-app--compact .tm3-hero__proof {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  .tm3-mobile-signout {
+    display: inline-flex;
+  }
+
+  .tm3-mobile-course-select {
+    display: block;
+    width: 100%;
+    margin-bottom: 14px;
   }
 }

@@ -65,11 +65,11 @@ export function IndiaComplianceFields({
         />
         <span>
           I agree to the{" "}
-          <Link to="/terms" target="_blank" rel="noreferrer" style={{ color: "var(--tm3-primary)", textDecoration: "underline", fontWeight: 700 }}>
+          <Link to="/terms" target="_blank" rel="noreferrer" style={{ color: "var(--tm3-primary-ink)", textDecoration: "underline", fontWeight: 700 }}>
             Terms of Service (v{TERMS_VERSION})
           </Link>{" "}
           and{" "}
-          <Link to="/privacy" target="_blank" rel="noreferrer" style={{ color: "var(--tm3-primary)", textDecoration: "underline", fontWeight: 700 }}>
+          <Link to="/privacy" target="_blank" rel="noreferrer" style={{ color: "var(--tm3-primary-ink)", textDecoration: "underline", fontWeight: 700 }}>
             Privacy Notice (DPDP Act 2023)
           </Link>
           .

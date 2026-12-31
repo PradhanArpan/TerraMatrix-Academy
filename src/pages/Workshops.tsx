@@ -1,2 +1,2 @@
-import EventCatalogue from "../components/EventCatalogue";
-export default function Workshops() { return <EventCatalogue kind="workshops" />; }
+import EventsHub from "./EventsHub";
+export default function Workshops() { return <EventsHub initialTab="workshops" />; }

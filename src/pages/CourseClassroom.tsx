@@ -782,10 +782,10 @@ export default function CourseClassroom() {
                           }}
                         >
                           <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.8rem", color: "var(--tm3-text-soft)" }}>
-                            <MonitorPlay size={16} style={{ color: "var(--tm3-primary)" }} />
+                            <MonitorPlay size={16} style={{ color: "var(--tm3-primary-ink)" }} />
                             <span>
                               <strong>Stream Source:</strong> Unlisted YouTube (Video ID:{" "}
-                              <code style={{ color: "var(--tm3-primary)", fontWeight: 700 }}>{activeVideoId}</code>)
+                              <code style={{ color: "var(--tm3-primary-ink)", fontWeight: 700 }}>{activeVideoId}</code>)
                             </span>
                           </div>
                           <button

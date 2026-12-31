@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import {
   AlertCircle,
+  ArrowUpRight,
   Award,
   BookOpen,
+  Calendar,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -14,6 +15,7 @@ import {
   HelpCircle,
   Layers,
   Lock,
+  MessageSquareText,
   Play,
   RotateCcw,
   Search,
@@ -24,6 +26,12 @@ import {
   XCircle,
 } from "lucide-react";
 import { Badge, EmptyState, Metric, PageIntro } from "../components/Ui";
+import { InterviewVivaSimulator } from "../components/InterviewVivaSimulator";
+import {
+  ENGINEERING_BRANCHES,
+  loadExamCalendars,
+  type ExamCalendarItem,
+} from "../lib/knowledgeHubData";
 import {
   loadExamTracks,
   loadExamQuestions,
@@ -50,7 +58,10 @@ const EXAM_HEAD_ORDER: ExamHeadCategory[] = [
 ];
 
 export default function ExamPractice() {
+  const [prepTab, setPrepTab] = useState<"cbt" | "interview" | "calendars">("cbt");
   const [tracks, setTracks] = useState<ExamTrack[]>([]);
+  const [calendars, setCalendars] = useState<ExamCalendarItem[]>([]);
+  const [calendarBranch, setCalendarBranch] = useState<string>("All");
   const [selectedDiscipline, setSelectedDiscipline] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [studentLogin, setStudentLogin] = useState<{ email: string; name?: string } | null>(null);
@@ -70,6 +81,7 @@ export default function ExamPractice() {
 
   useEffect(() => {
     setTracks(loadExamTracks());
+    setCalendars(loadExamCalendars());
     const raw =
       localStorage.getItem("terramatrix_student_login") ||
       sessionStorage.getItem("terramatrix_student_login");
@@ -143,6 +155,18 @@ export default function ExamPractice() {
     }
     return groups;
   }, [filteredTracks]);
+
+  const filteredCalendars = useMemo(() => {
+    return calendars.filter((c) => {
+      const matchBranch = calendarBranch === "All" || c.branch === calendarBranch;
+      const matchQ =
+        !searchQuery.trim() ||
+        `${c.examName} ${c.conductingBody} ${c.department} ${c.eligibility}`
+          .toLowerCase()
+          .includes(searchQuery.toLowerCase());
+      return matchBranch && matchQ;
+    });
+  }, [calendars, calendarBranch, searchQuery]);
 
   // Launch CBT Exam with Randomized Questions & Options
   const launchCbt = (track: ExamTrack, sampleOnly: boolean = false) => {
@@ -284,14 +308,14 @@ export default function ExamPractice() {
   return (
     <main>
       <PageIntro
-        eyebrow="Standardized Engineering Assessment"
-        title="Examination & CBT Simulator"
-        description="Authentic Computer-Based Test (CBT) environment modeled after official IIT GATE, UPSC ESE, State PSC, and PSU examination consoles. Select from branch-specific model papers with instant automated scoring, question palettes, timer controls, and detailed mathematical derivations."
+        eyebrow="Competitive Exam & Viva Readiness"
+        title="Exam & Interview Prep"
+        description="Practice randomized CBT mock papers modeled after IIT GATE, UPSC ESE, State AE/JE and PSU exams, rehearse technical board & M.Tech/PhD viva interviews, and track national exam schedules."
         aside={
           <div style={{ display: "grid", gap: 10 }}>
-            <Metric value="100% Free" label="Candidate access" helper="Fresh questions on every run" />
+            <Metric value="100% Free" label="Candidate access" helper="CBT Mocks · Viva Simulator · Calendars" />
             <div style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--tm3-muted)", fontWeight: 700 }}>
-              <Sparkles size={14} style={{ color: "var(--tm3-lime)" }} /> Official IIT / UPSC Question Architecture
+              <Sparkles size={14} style={{ color: "var(--tm3-lime)" }} /> Fresh Randomized Runs & Rubric Guides
             </div>
           </div>
         }
@@ -299,6 +323,149 @@ export default function ExamPractice() {
 
       {/* Main Container */}
       <section className="tm3-shell" style={{ marginBottom: 60 }}>
+        {/* Top Prep Mode Tabs */}
+        <div
+          role="tablist"
+          aria-label="Exam and interview preparation modes"
+          style={{
+            display: "flex",
+            gap: 10,
+            flexWrap: "wrap",
+            paddingBottom: 16,
+            marginBottom: 24,
+            borderBottom: "1px solid var(--tm3-border)",
+          }}
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={prepTab === "cbt"}
+            className={`tm3-button ${prepTab === "cbt" ? "tm3-button--dark" : "tm3-button--outline"}`}
+            style={{ minHeight: 42, padding: "9px 18px" }}
+            onClick={() => setPrepTab("cbt")}
+          >
+            <FileQuestion size={16} aria-hidden="true" /> CBT Mock Tests ({tracks.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={prepTab === "interview"}
+            className={`tm3-button ${prepTab === "interview" ? "tm3-button--dark" : "tm3-button--outline"}`}
+            style={{ minHeight: 42, padding: "9px 18px" }}
+            onClick={() => setPrepTab("interview")}
+          >
+            <MessageSquareText size={16} aria-hidden="true" /> Interview & Viva Simulator
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={prepTab === "calendars"}
+            className={`tm3-button ${prepTab === "calendars" ? "tm3-button--dark" : "tm3-button--outline"}`}
+            style={{ minHeight: 42, padding: "9px 18px" }}
+            onClick={() => setPrepTab("calendars")}
+          >
+            <Calendar size={16} aria-hidden="true" /> Exam Calendars ({calendars.length})
+          </button>
+        </div>
+
+        {prepTab === "interview" && <InterviewVivaSimulator />}
+
+        {prepTab === "calendars" && (
+          <div style={{ display: "grid", gap: 14 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                <button
+                  type="button"
+                  className={`tm3-button ${calendarBranch === "All" ? "tm3-button--dark" : "tm3-button--ghost"}`}
+                  onClick={() => setCalendarBranch("All")}
+                  style={{ fontSize: "0.76rem", padding: "4px 10px", minHeight: 28 }}
+                >
+                  All Branches
+                </button>
+                {ENGINEERING_BRANCHES.map((branch) => (
+                  <button
+                    key={branch}
+                    type="button"
+                    className={`tm3-button ${calendarBranch === branch ? "tm3-button--dark" : "tm3-button--ghost"}`}
+                    onClick={() => setCalendarBranch(branch)}
+                    style={{ fontSize: "0.76rem", padding: "4px 10px", minHeight: 28 }}
+                  >
+                    {branch.split("&")[0].trim()}
+                  </button>
+                ))}
+              </div>
+              <div style={{ minWidth: 240 }}>
+                <input
+                  type="text"
+                  placeholder="Search exams or bodies..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  style={{ height: 34, fontSize: "0.8rem", width: "100%", borderRadius: 8, paddingInline: 10 }}
+                />
+              </div>
+            </div>
+
+            {filteredCalendars.map((item) => (
+              <article
+                key={item.id}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  flexWrap: "wrap",
+                  gap: 16,
+                  padding: "14px 20px",
+                  borderRadius: 12,
+                  background: "var(--tm3-surface)",
+                  border: "1px solid var(--tm3-border)",
+                  boxShadow: "var(--tm3-shadow-sm)",
+                }}
+              >
+                <div style={{ flex: "1 1 360px", minWidth: 260 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4, flexWrap: "wrap" }}>
+                    <Badge tone={item.status === "Active Registration" ? "green" : "neutral"}>{item.status}</Badge>
+                    <span style={{ fontSize: "0.72rem", color: "var(--tm3-primary-ink)", fontWeight: 700 }}>{item.conductingBody}</span>
+                  </div>
+                  <h3 style={{ margin: "0 0 4px", fontSize: "1.02rem", fontWeight: 800, color: "var(--tm3-ink)" }}>{item.examName}</h3>
+                  <div style={{ fontSize: "0.78rem", color: "var(--tm3-text-soft)", display: "flex", gap: 10, flexWrap: "wrap" }}>
+                    <span><strong>Branch:</strong> {item.branch}</span>
+                    <span>•</span>
+                    <span><strong>Department:</strong> {item.department}</span>
+                    <span>•</span>
+                    <span><strong>Eligibility:</strong> {item.eligibility}</span>
+                  </div>
+                </div>
+                <div style={{ display: "flex", gap: 16, alignItems: "center", fontSize: "0.8rem" }}>
+                  <div style={{ textAlign: "right" }}>
+                    <span style={{ fontSize: "0.68rem", textTransform: "uppercase", color: "var(--tm3-text-soft)", display: "block" }}>Application Window</span>
+                    <strong style={{ color: "var(--tm3-ink)" }}>{item.applicationWindow}</strong>
+                  </div>
+                  <div style={{ height: 28, width: 1, background: "var(--tm3-border)" }} />
+                  <div style={{ textAlign: "right" }}>
+                    <span style={{ fontSize: "0.68rem", textTransform: "uppercase", color: "var(--tm3-text-soft)", display: "block" }}>Exam Date</span>
+                    <strong style={{ color: "var(--tm3-primary-ink)" }}>{item.examDate}</strong>
+                  </div>
+                </div>
+                <a
+                  href={item.officialUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="tm3-button tm3-button--dark"
+                  style={{ fontSize: "0.78rem", padding: "6px 14px", minHeight: 34, gap: 6 }}
+                >
+                  Official Portal <ArrowUpRight size={13} />
+                </a>
+              </article>
+            ))}
+
+            {filteredCalendars.length === 0 && (
+              <EmptyState icon="calendar" title="No exam calendars matched" description="Try another engineering branch or clear your search." />
+            )}
+          </div>
+        )}
+
+        {prepTab === "cbt" && (
+          <>
         {/* Discipline Filters & Search */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 14, marginBottom: 28 }}>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -341,7 +508,7 @@ export default function ExamPractice() {
               Categorized by national examination bodies and competitive tracks. Practice repeatedly with randomized question sets.
             </p>
           </div>
-          <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "var(--tm3-primary)", background: "rgba(16,185,129,.1)", padding: "4px 10px", borderRadius: 8 }}>
+          <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "var(--tm3-primary-ink)", background: "var(--tm3-primary-soft)", padding: "4px 10px", borderRadius: 8 }}>
             {filteredTracks.length} Papers Available
           </span>
         </div>
@@ -352,7 +519,7 @@ export default function ExamPractice() {
             <div key={head} style={{ display: "grid", gap: 12 }}>
               {/* Category Head Banner */}
               <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 14px", background: "var(--tm3-surface-muted)", borderRadius: 10, border: "1px solid var(--tm3-border-strong)" }}>
-                <Compass size={16} style={{ color: "var(--tm3-primary)" }} />
+                <Compass size={16} style={{ color: "var(--tm3-primary-ink)" }} />
                 <h3 style={{ margin: 0, fontSize: "0.98rem", fontWeight: 800, color: "var(--tm3-ink)", textTransform: "uppercase", letterSpacing: "0.03em" }}>
                   {head}
                 </h3>
@@ -441,6 +608,8 @@ export default function ExamPractice() {
             />
           )}
         </div>
+          </>
+        )}
       </section>
 
       {/* =========================================================================
@@ -454,7 +623,7 @@ export default function ExamPractice() {
             position: "fixed",
             inset: 0,
             zIndex: 1200,
-            background: "var(--tm3-bg)",
+            background: "var(--tm3-canvas)",
             display: "flex",
             flexDirection: "column",
             overflow: "hidden",
@@ -474,7 +643,7 @@ export default function ExamPractice() {
             }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-              <span style={{ fontWeight: 800, fontSize: "1.05rem", color: "var(--tm3-primary)", display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={{ fontWeight: 800, fontSize: "1.05rem", color: "var(--tm3-primary-ink)", display: "flex", alignItems: "center", gap: 8 }}>
                 <Award size={18} /> TerraMatrix CBT Terminal
               </span>
               <span style={{ height: 20, width: 1, background: "var(--tm3-border)" }} />
@@ -537,7 +706,7 @@ export default function ExamPractice() {
                   {/* Question Meta Head */}
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--tm3-border)", paddingBottom: 14, marginBottom: 20 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                      <span style={{ fontSize: "1.1rem", fontWeight: 800, color: "var(--tm3-primary)" }}>
+                      <span style={{ fontSize: "1.1rem", fontWeight: 800, color: "var(--tm3-primary-ink)" }}>
                         Question No. {currentIndex + 1}
                       </span>
                       <Badge tone="green">{currentQ.topic}</Badge>
@@ -548,7 +717,7 @@ export default function ExamPractice() {
                       )}
                     </div>
                     <div style={{ fontSize: "0.8rem", color: "var(--tm3-text-soft)", fontWeight: 700 }}>
-                      Marks: <span style={{ color: "var(--tm3-primary)" }}>+1.00</span> | Negative: <span style={{ color: "var(--tm3-danger)" }}>-0.33</span>
+                      Marks: <span style={{ color: "var(--tm3-primary-ink)" }}>+1.00</span> | Negative: <span style={{ color: "var(--tm3-danger)" }}>-0.33</span>
                     </div>
                   </div>
 
@@ -570,8 +739,8 @@ export default function ExamPractice() {
                             gap: 14,
                             padding: "14px 18px",
                             borderRadius: 12,
-                            background: isSelected ? "rgba(16, 185, 129, 0.1)" : "var(--tm3-surface)",
-                            border: `2px solid ${isSelected ? "var(--tm3-primary)" : "var(--tm3-border)"}`,
+                            background: isSelected ? "var(--tm3-primary-soft)" : "var(--tm3-surface)",
+                            border: `2px solid ${isSelected ? "var(--tm3-primary-ink)" : "var(--tm3-border)"}`,
                             cursor: "pointer",
                             transition: "all .15s",
                           }}
@@ -581,9 +750,9 @@ export default function ExamPractice() {
                             name={`cbt-option-${currentQ.id}`}
                             checked={isSelected}
                             onChange={() => handleSelectOption(currentQ.id, optIdx)}
-                            style={{ accentColor: "var(--tm3-primary)", width: 18, height: 18 }}
+                            style={{ accentColor: "var(--tm3-primary-ink)", width: 18, height: 18 }}
                           />
-                          <span style={{ fontWeight: 800, color: isSelected ? "var(--tm3-primary)" : "var(--tm3-text-soft)", width: 24 }}>
+                          <span style={{ fontWeight: 800, color: isSelected ? "var(--tm3-primary-ink)" : "var(--tm3-text-soft)", width: 24 }}>
                             {String.fromCharCode(65 + optIdx)}.
                           </span>
                           <span style={{ fontSize: "0.95rem", color: "var(--tm3-ink)" }}>
@@ -794,7 +963,7 @@ export default function ExamPractice() {
                   <span style={{ fontSize: "0.75rem", color: "var(--tm3-text-soft)", textTransform: "uppercase", fontWeight: 700 }}>
                     Score Obtained
                   </span>
-                  <div style={{ fontSize: "1.6rem", fontWeight: 800, color: "var(--tm3-primary)", marginTop: 4 }}>
+                  <div style={{ fontSize: "1.6rem", fontWeight: 800, color: "var(--tm3-primary-ink)", marginTop: 4 }}>
                     {examResult.score} / {examResult.totalQuestions}
                   </div>
                 </div>
@@ -875,12 +1044,12 @@ export default function ExamPractice() {
 
                         {/* Derivation / Explanation */}
                         <div style={{ padding: 12, borderRadius: 10, background: "rgba(16,185,129,.06)", border: "1px solid rgba(16,185,129,.18)", fontSize: "0.82rem", lineHeight: 1.55 }}>
-                          <strong style={{ color: "var(--tm3-primary)", display: "block", marginBottom: 4 }}>
+                          <strong style={{ color: "var(--tm3-primary-ink)", display: "block", marginBottom: 4 }}>
                             Scientific Derivation & Reference:
                           </strong>
                           {q.explanation}
                           {q.formulaOrSnippet && (
-                            <div style={{ marginTop: 6, fontFamily: "monospace", color: "var(--tm3-primary)", fontWeight: 700 }}>
+                            <div style={{ marginTop: 6, fontFamily: "monospace", color: "var(--tm3-primary-ink)", fontWeight: 700 }}>
                               Formula: {q.formulaOrSnippet}
                             </div>
                           )}

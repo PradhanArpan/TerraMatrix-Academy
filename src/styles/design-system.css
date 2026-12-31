@@ -52,6 +52,7 @@
   --tm3-text: var(--tm3-ink);
   --tm3-text-soft: var(--tm3-muted);
   --tm3-primary: var(--tm3-green-900);
+  --tm3-primary-ink: var(--tm3-green-900);
   --tm3-primary-2: var(--tm3-green-700);
   --tm3-primary-soft: var(--tm3-green-100);
   --tm3-surface-muted: var(--tm3-soft);
@@ -80,7 +81,13 @@
   --tm3-line-strong: #3a6052;
   --tm3-green-100: #1e4235;
   --tm3-green-50: #142b23;
+  --tm3-primary-ink: #8ce5bc;
+  --tm3-primary-soft: rgba(140, 229, 188, 0.14);
+  --tm3-surface-muted: #152b23;
   --tm3-gold-dark: #f0cb72;
+  --tm3-gold-soft: rgba(240, 203, 114, 0.16);
+  --tm3-success-soft: rgba(16, 185, 129, 0.16);
+  --tm3-info-soft: rgba(96, 165, 250, 0.16);
   --tm3-danger: #f87171;
   --tm3-danger-soft: rgba(239, 68, 68, 0.16);
   --tm3-shadow-sm: 0 2px 10px rgba(0,0,0,.22);
@@ -2257,5 +2264,35 @@ button.tm3-mooc-unit-row {
 
 :root[data-theme="dark"] .tm3-auth-back:hover {
   color: var(--tm3-lime);
+}
+
+/* Workspace (Student / Instructor / Classroom / Admin) Dark Mode readability */
+:root[data-theme="dark"] .tm3-notice,
+:root[data-theme="dark"] .tm3-classroom-progress > strong,
+:root[data-theme="dark"] .tm3-action-card > button,
+:root[data-theme="dark"] .tm3-attendance-button,
+:root[data-theme="dark"] .tm3-stream-item > span,
+:root[data-theme="dark"] .tm3-resource-icon--green,
+:root[data-theme="dark"] .tm3-classwork-card__links a,
+:root[data-theme="dark"] .tm3-progress-ring strong,
+:root[data-theme="dark"] .tm3-mini-agenda > div,
+:root[data-theme="dark"] .tm3-people-table__row i,
+:root[data-theme="dark"] .tm3-analytics-bars > div > span b,
+:root[data-theme="dark"] .tm3-composer-types button.is-active,
+:root[data-theme="dark"] .tm3-stream-item--admin a,
+:root[data-theme="dark"] .tm3-back-link:hover {
+  color: var(--tm3-primary-ink) !important;
+}
+
+:root[data-theme="dark"] .tm3-composer-types button.is-active {
+  border-color: var(--tm3-primary-ink);
+}
+
+.tm3-mobile-signout {
+  display: none;
+}
+
+.tm3-mobile-course-select {
+  display: none;
 }
 

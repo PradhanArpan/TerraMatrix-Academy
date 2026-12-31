@@ -33,7 +33,7 @@ import {
 } from "lucide-react";
 import logo from "../assets/terramatrix-logo.png";
 import heroImage from "../assets/hero-dam.jpg";
-import { Badge, EmptyState } from "../components/Ui";
+import { Badge, ConfirmModal, EmptyState } from "../components/Ui";
 import { useModalAccessibility } from "../lib/useModalAccessibility";
 import { deriveShortTitle, formatDate, loadCourses, loadInstructors, normalizePublicAssetPath, type Course, type Instructor } from "../lib/catalogData";
 import {
@@ -90,6 +90,7 @@ export default function InstructorPortal() {
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [proposedExpertise, setProposedExpertise] = useState("");
   const [proposedBio, setProposedBio] = useState("");
+  const [pendingDeleteItemId, setPendingDeleteItemId] = useState<number | null>(null);
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
@@ -195,8 +196,16 @@ export default function InstructorPortal() {
   };
 
   const deleteItem = (id: number) => {
-    if (!window.confirm("Delete this classwork item?")) return;
-    const next = items.filter((item) => item.id !== id); setItems(next); saveArray("terramatrix_classwork_items", next);
+    setPendingDeleteItemId(id);
+  };
+
+  const confirmDeleteItem = () => {
+    if (pendingDeleteItemId === null) return;
+    const next = items.filter((item) => item.id !== pendingDeleteItemId);
+    setItems(next);
+    saveArray("terramatrix_classwork_items", next);
+    setPendingDeleteItemId(null);
+    setNotice("Classwork item deleted.");
   };
 
   const addSchedule = () => {
@@ -270,10 +279,48 @@ export default function InstructorPortal() {
       <section className="tm3-workspace__main">
         <header className="tm3-workspace-topbar">
           <div><span className="tm3-workspace-kicker">Instructor studio</span><h1>{workspaceTitle}</h1><p>{selectedCourse ? `${selectedCourse.category} · ${courseStudents.length} learners` : `Welcome back, ${login?.name || "Instructor"}.`}</p></div>
-          <div className="tm3-workspace-topbar__actions">{selectedCourse && <><button className="tm3-button tm3-button--outline" type="button" onClick={() => setScheduleOpen(true)}><CalendarDays size={16} /> Schedule class</button><button className="tm3-button tm3-button--gold" type="button" onClick={() => setComposerOpen(true)}><Plus size={16} /> Create</button></>}</div>
+          <div className="tm3-workspace-topbar__actions">
+            {selectedCourse && (
+              <>
+                <button className="tm3-button tm3-button--outline" type="button" onClick={() => setScheduleOpen(true)}>
+                  <CalendarDays size={16} /> Schedule class
+                </button>
+                <button className="tm3-button tm3-button--gold" type="button" onClick={() => setComposerOpen(true)}>
+                  <Plus size={16} /> Create
+                </button>
+              </>
+            )}
+            <button type="button" className="tm3-button tm3-button--outline tm3-mobile-signout" onClick={logout}>
+              <LogOut size={15} aria-hidden="true" /> Sign out
+            </button>
+          </div>
         </header>
 
         <div className="tm3-workspace-content">
+          {courses.length > 0 && (
+            <div className="tm3-mobile-course-select">
+              <label className="tm3-field" style={{ margin: 0 }}>
+                <span style={{ fontSize: "0.75rem" }}>Switch workspace or programme</span>
+                <select
+                  value={selectedId ? String(selectedId) : view}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === "home") goHome();
+                    else if (val === "calendar") goCalendar();
+                    else openCourse(Number(val));
+                  }}
+                >
+                  <option value="home">Overview</option>
+                  <option value="calendar">Teaching Calendar</option>
+                  {courses.map((c) => (
+                    <option key={c.id} value={String(c.id)}>
+                      Programme: {deriveShortTitle(c)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
           {notice && <div className="tm3-notice" role="status"><CheckCircle2 size={18} aria-hidden="true" /><span>{notice}</span><button type="button" onClick={() => setNotice("")} aria-label="Dismiss notice">×</button></div>}
 
           {view === "home" && !selectedCourse && <InstructorHome courses={courses} enrollments={enrollments} submissions={submissions} totalStudents={totalStudents} onOpen={openCourse} />}
@@ -337,6 +384,14 @@ export default function InstructorPortal() {
           onSubmit={submitProfileUpdateRequest}
         />
       )}
+      <ConfirmModal
+        open={pendingDeleteItemId !== null}
+        title="Delete classwork item?"
+        message="This will remove the item from the learner classroom stream. You can re-publish it anytime."
+        confirmLabel="Delete item"
+        onConfirm={confirmDeleteItem}
+        onCancel={() => setPendingDeleteItemId(null)}
+      />
     </main>
   );
 }
@@ -811,7 +866,7 @@ function CourseCurriculumStudio({
                                 <div style={{ padding: "14px 18px", borderRadius: 12, background: "var(--tm3-surface)", border: "1px solid var(--tm3-border)", fontSize: "0.82rem" }}>
                                   <p style={{ margin: "0 0 10px", color: "var(--tm3-text)", lineHeight: 1.5 }}>{unit.summary}</p>
                                   {unit.fileName && (
-                                    <div style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 10px", borderRadius: 8, background: "var(--tm3-surface-muted)", color: "var(--tm3-primary)", fontWeight: 700, fontSize: "0.76rem", marginBottom: 10 }}>
+                                    <div style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 10px", borderRadius: 8, background: "var(--tm3-surface-muted)", color: "var(--tm3-primary-ink)", fontWeight: 700, fontSize: "0.76rem", marginBottom: 10 }}>
                                       <FileText size={14} /> {unit.fileName}
                                     </div>
                                   )}
@@ -853,7 +908,7 @@ function CourseCurriculumStudio({
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16 }}>
           <div style={{ padding: 18, borderRadius: 16, background: "var(--tm3-surface)", border: "1px solid var(--tm3-border)" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
-              <span style={{ display: "grid", placeItems: "center", width: 32, height: 32, borderRadius: 10, background: "var(--tm3-primary-soft)", color: "var(--tm3-primary)", fontWeight: 800 }}>1</span>
+              <span style={{ display: "grid", placeItems: "center", width: 32, height: 32, borderRadius: 10, background: "var(--tm3-primary-soft)", color: "var(--tm3-primary-ink)", fontWeight: 800 }}>1</span>
               <strong style={{ fontSize: "0.92rem" }}>Academic Depth & Hours</strong>
             </div>
             <p style={{ margin: 0, fontSize: "0.8rem", color: "var(--tm3-text-soft)", lineHeight: 1.55 }}>
@@ -863,7 +918,7 @@ function CourseCurriculumStudio({
 
           <div style={{ padding: 18, borderRadius: 16, background: "var(--tm3-surface)", border: "1px solid var(--tm3-border)" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
-              <span style={{ display: "grid", placeItems: "center", width: 32, height: 32, borderRadius: 10, background: "var(--tm3-primary-soft)", color: "var(--tm3-primary)", fontWeight: 800 }}>2</span>
+              <span style={{ display: "grid", placeItems: "center", width: 32, height: 32, borderRadius: 10, background: "var(--tm3-primary-soft)", color: "var(--tm3-primary-ink)", fontWeight: 800 }}>2</span>
               <strong style={{ fontSize: "0.92rem" }}>Codes & Standards Grounding</strong>
             </div>
             <p style={{ margin: 0, fontSize: "0.8rem", color: "var(--tm3-text-soft)", lineHeight: 1.55 }}>
@@ -873,7 +928,7 @@ function CourseCurriculumStudio({
 
           <div style={{ padding: 18, borderRadius: 16, background: "var(--tm3-surface)", border: "1px solid var(--tm3-border)" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
-              <span style={{ display: "grid", placeItems: "center", width: 32, height: 32, borderRadius: 10, background: "var(--tm3-primary-soft)", color: "var(--tm3-primary)", fontWeight: 800 }}>3</span>
+              <span style={{ display: "grid", placeItems: "center", width: 32, height: 32, borderRadius: 10, background: "var(--tm3-primary-soft)", color: "var(--tm3-primary-ink)", fontWeight: 800 }}>3</span>
               <strong style={{ fontSize: "0.92rem" }}>Reproducible Computational Labs</strong>
             </div>
             <p style={{ margin: 0, fontSize: "0.8rem", color: "var(--tm3-text-soft)", lineHeight: 1.55 }}>
@@ -883,7 +938,7 @@ function CourseCurriculumStudio({
 
           <div style={{ padding: 18, borderRadius: 16, background: "var(--tm3-surface)", border: "1px solid var(--tm3-border)" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
-              <span style={{ display: "grid", placeItems: "center", width: 32, height: 32, borderRadius: 10, background: "var(--tm3-primary-soft)", color: "var(--tm3-primary)", fontWeight: 800 }}>4</span>
+              <span style={{ display: "grid", placeItems: "center", width: 32, height: 32, borderRadius: 10, background: "var(--tm3-primary-soft)", color: "var(--tm3-primary-ink)", fontWeight: 800 }}>4</span>
               <strong style={{ fontSize: "0.92rem" }}>Verified Capstone Deliverable</strong>
             </div>
             <p style={{ margin: 0, fontSize: "0.8rem", color: "var(--tm3-text-soft)", lineHeight: 1.55 }}>

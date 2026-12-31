@@ -1790,7 +1790,7 @@ export function AdminExamBankPanel() {
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <span style={{ display: "grid", placeItems: "center", width: 28, height: 28, borderRadius: 8, background: "var(--tm3-primary-soft)", color: "var(--tm3-primary)", fontSize: "0.75rem", fontWeight: 800 }}>
+                  <span style={{ display: "grid", placeItems: "center", width: 28, height: 28, borderRadius: 8, background: "var(--tm3-primary-soft)", color: "var(--tm3-primary-ink)", fontSize: "0.75rem", fontWeight: 800 }}>
                     Q{idx + 1}
                   </span>
                   <Badge tone="blue">{q.topic}</Badge>
@@ -2873,7 +2873,7 @@ Return ONLY a valid JSON array matching this exact schema:
                   <div style={{ flex: "1 1 380px" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
                       <Badge tone={item.type === "Exam" ? "gold" : "green"}>{item.type}</Badge>
-                      <span style={{ fontSize: "0.74rem", fontWeight: 700, color: "var(--tm3-primary)" }}>
+                      <span style={{ fontSize: "0.74rem", fontWeight: 700, color: "var(--tm3-primary-ink)" }}>
                         {item.org}
                       </span>
                       <span style={{ fontSize: "0.7rem", color: "#10b981", fontWeight: 700 }}>

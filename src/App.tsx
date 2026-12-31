@@ -3,10 +3,7 @@ import { HashRouter, Link, NavLink, Route, Routes, useLocation } from "react-rou
 import {
   ArrowUpRight,
   BookOpen,
-  BriefcaseBusiness,
   ChevronDown,
-  Compass,
-  FileQuestion,
   Film,
   GraduationCap,
   LogIn,
@@ -15,7 +12,6 @@ import {
   PlayCircle,
   Sun,
   UserRound,
-  UsersRound,
   X,
   Zap,
 } from "lucide-react";
@@ -26,8 +22,10 @@ import LearningVideos from "./pages/LearningVideos";
 import ExamPractice from "./pages/ExamPractice";
 import KnowledgeHub from "./pages/KnowledgeHub";
 import TmaShorts from "./pages/TmaShorts";
+import EventsHub from "./pages/EventsHub";
 import Webinars from "./pages/Webinars";
 import Workshops from "./pages/Workshops";
+import { LAUNCH_FLAGS } from "./lib/launchConfig";
 import CourseDetail from "./pages/CourseDetail";
 import InstructorPage from "./pages/InstructorPage";
 import StudentLogin from "./pages/StudentLogin";
@@ -56,11 +54,27 @@ function isWorkspacePath(pathname: string) {
   return workspaceRoutes.some((path) => pathname.startsWith(path));
 }
 
+function PhaseTwoHoldCard({ title, description }: { title: string; description: string }) {
+  return (
+    <main className="tm3-shell" style={{ paddingBlock: "64px 80px", maxWidth: 720 }}>
+      <article className="tm3-panel" style={{ padding: 32, display: "grid", gap: 14 }}>
+        <div className="tm3-eyebrow tm3-eyebrow--gold">Phase 2 Rollout</div>
+        <h1 style={{ margin: 0 }}>{title}</h1>
+        <p style={{ margin: 0, color: "var(--tm3-text-soft)", lineHeight: 1.6 }}>{description}</p>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 8 }}>
+          <Link to="/student" className="tm3-button tm3-button--dark">Browse Courses</Link>
+          <Link to="/events" className="tm3-button tm3-button--outline">Events & Fellowships</Link>
+          <Link to="/exam-prep" className="tm3-button tm3-button--outline">Exam & Interview Prep</Link>
+          <Link to="/knowledge-hub" className="tm3-button tm3-button--outline">Knowledge Hub</Link>
+        </div>
+      </article>
+    </main>
+  );
+}
+
 function AppRoutes() {
   const location = useLocation();
   const [loginOpen, setLoginOpen] = useState(false);
-  const [exploreOpen, setExploreOpen] = useState(false);
-  const [eventsOpen, setEventsOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [compactUi, setCompactUi] = useState(() => {
     const shortSide = Math.min(window.screen?.width || window.innerWidth, window.screen?.height || window.innerHeight);
@@ -73,8 +87,6 @@ function AppRoutes() {
     if (stored === "light" || stored === "dark") return stored;
     return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   });
-  const exploreRef = useRef<HTMLDivElement | null>(null);
-  const eventsRef = useRef<HTMLDivElement | null>(null);
   const loginRef = useRef<HTMLDivElement | null>(null);
   const [studentSession, setStudentSession] = useState<{ email: string; name?: string } | null>(null);
   const [instructorSession, setInstructorSession] = useState<{ name: string } | null>(null);
@@ -113,8 +125,6 @@ function AppRoutes() {
 
   const closeMenus = () => {
     setLoginOpen(false);
-    setExploreOpen(false);
-    setEventsOpen(false);
     setMobileOpen(false);
   };
 
@@ -176,8 +186,6 @@ function AppRoutes() {
   useEffect(() => {
     const outside = (event: PointerEvent) => {
       const target = event.target as Node;
-      if (exploreRef.current && !exploreRef.current.contains(target)) setExploreOpen(false);
-      if (eventsRef.current && !eventsRef.current.contains(target)) setEventsOpen(false);
       if (loginRef.current && !loginRef.current.contains(target)) setLoginOpen(false);
     };
     const keydown = (event: KeyboardEvent) => { if (event.key === "Escape") closeMenus(); };
@@ -229,50 +237,15 @@ function AppRoutes() {
 
                 <nav id="tm3-primary-navigation" className="tm3-nav tm3-nav--desktop" aria-label="Primary navigation">
                   <NavLink to="/student" className={({ isActive }) => isActive ? "is-active" : ""}>Courses</NavLink>
-
-                  <div className="tm3-nav-dropdown" ref={exploreRef}>
-                    <button type="button" onClick={() => { setExploreOpen((value) => !value); setEventsOpen(false); setLoginOpen(false); }} aria-expanded={exploreOpen} aria-controls="tm3-explore-menu">
-                      Resources <ChevronDown size={15} aria-hidden="true" />
-                    </button>
-                    {exploreOpen && (
-                      <div className="tm3-mega-menu" id="tm3-explore-menu">
-                        <Link to="/learning-videos" onClick={closeMenus}>
-                          <span className="tm3-menu-icon"><PlayCircle size={20} aria-hidden="true" /></span>
-                          <span><strong>Learning Library</strong><small>Recorded lessons, demonstrations and explainers</small></span>
-                        </Link>
-                        <Link to="/exam-prep" onClick={closeMenus}>
-                          <span className="tm3-menu-icon"><FileQuestion size={20} aria-hidden="true" /></span>
-                          <span><strong>Examination & CBT Simulator</strong><small>National model papers, randomized CBT testing & solutions</small></span>
-                        </Link>
-                        <Link to="/knowledge-hub" onClick={closeMenus}>
-                          <span className="tm3-menu-icon"><Compass size={20} aria-hidden="true" /></span>
-                          <span><strong>Knowledge Hub</strong><small>Exam calendars, internships, study codes, handbooks & calculators</small></span>
-                        </Link>
-                        <Link to="/tma-shorts" onClick={closeMenus}>
-                          <span className="tm3-menu-icon"><Film size={20} aria-hidden="true" /></span>
-                          <span><strong>TMA Shorts</strong><small>High-density engineering concept explainer reels</small></span>
-                        </Link>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="tm3-nav-dropdown" ref={eventsRef}>
-                    <button type="button" onClick={() => { setEventsOpen((value) => !value); setExploreOpen(false); setLoginOpen(false); }} aria-expanded={eventsOpen} aria-controls="tm3-events-menu">
-                      Events <ChevronDown size={15} aria-hidden="true" />
-                    </button>
-                    {eventsOpen && (
-                      <div className="tm3-mega-menu tm3-mega-menu--compact" id="tm3-events-menu">
-                        <Link to="/webinars" onClick={closeMenus}>
-                          <span className="tm3-menu-icon"><UsersRound size={20} aria-hidden="true" /></span>
-                          <span><strong>Webinars</strong><small>Expert conversations and live knowledge briefings</small></span>
-                        </Link>
-                        <Link to="/workshops" onClick={closeMenus}>
-                          <span className="tm3-menu-icon"><BriefcaseBusiness size={20} aria-hidden="true" /></span>
-                          <span><strong>Workshops</strong><small>Practice-led, hands-on engineering sessions</small></span>
-                        </Link>
-                      </div>
-                    )}
-                  </div>
+                  <NavLink to="/events" className={({ isActive }) => isActive ? "is-active" : ""}>Events</NavLink>
+                  <NavLink to="/exam-prep" className={({ isActive }) => isActive ? "is-active" : ""}>Exam & Interview Prep</NavLink>
+                  <NavLink to="/knowledge-hub" className={({ isActive }) => isActive ? "is-active" : ""}>Knowledge Hub</NavLink>
+                  {LAUNCH_FLAGS.showLearningLibraryPublic && (
+                    <NavLink to="/learning-videos" className={({ isActive }) => isActive ? "is-active" : ""}>Learning Library</NavLink>
+                  )}
+                  {LAUNCH_FLAGS.showTmaShortsPublic && (
+                    <NavLink to="/tma-shorts" className={({ isActive }) => isActive ? "is-active" : ""}>TMA Shorts</NavLink>
+                  )}
                 </nav>
               </div>
 
@@ -289,14 +262,13 @@ function AppRoutes() {
                   </Link>
                 ) : (
                   <div className="tm3-nav-dropdown tm3-nav-dropdown--right" ref={loginRef}>
-                    <button className="tm3-login-trigger" type="button" onClick={() => { setLoginOpen((value) => !value); setExploreOpen(false); setEventsOpen(false); }} aria-expanded={loginOpen} aria-controls="tm3-login-menu">
+                    <button className="tm3-login-trigger" type="button" onClick={() => setLoginOpen((value) => !value)} aria-expanded={loginOpen} aria-controls="tm3-login-menu">
                       <LogIn size={16} aria-hidden="true" /> Sign in <ChevronDown size={15} aria-hidden="true" />
                     </button>
                     {loginOpen && (
                       <div className="tm3-login-menu" id="tm3-login-menu">
                         <Link to="/student-login" onClick={closeMenus}><GraduationCap size={18} aria-hidden="true" /><span><strong>Learner</strong><small>My learning and classroom</small></span></Link>
                         <Link to="/instructor-login" onClick={closeMenus}><UserRound size={18} aria-hidden="true" /><span><strong>Instructor</strong><small>Courses, classes and learners</small></span></Link>
-                        <Link to="/instructors" onClick={closeMenus}><UsersRound size={18} aria-hidden="true" /><span><strong>Faculty Directory</strong><small>Instructor profiles & affiliations</small></span></Link>
                         <Link to="/admin-login" onClick={closeMenus}><BookOpen size={18} aria-hidden="true" /><span><strong>Admin</strong><small>Academy operations</small></span></Link>
                       </div>
                     )}
@@ -415,13 +387,6 @@ function AppRoutes() {
                       </div>
                       <div style={{ display: "flex", justifyContent: "center", gap: 14, flexWrap: "wrap", marginTop: 10 }}>
                         <Link
-                          to="/instructors"
-                          style={{ fontSize: "0.78rem", color: "var(--tm3-text-soft)", textDecoration: "underline" }}
-                          onClick={closeMenus}
-                        >
-                          Faculty Directory
-                        </Link>
-                        <Link
                           to="/admin-login"
                           style={{ fontSize: "0.78rem", color: "var(--tm3-text-soft)", textDecoration: "underline" }}
                           onClick={closeMenus}
@@ -440,61 +405,58 @@ function AppRoutes() {
                       className={({ isActive }) => `tm3-mobile-drawer__link ${isActive ? "is-active" : ""}`}
                       onClick={closeMenus}
                     >
-                      <span>Courses & Programmes</span>
+                      <span>Courses</span>
                       <ArrowUpRight size={15} style={{ opacity: 0.5 }} aria-hidden="true" />
                     </NavLink>
 
-                    {/* Resources Accordion Group */}
-                    <div className="tm3-mobile-drawer__group">
-                      <button
-                        type="button"
-                        className="tm3-mobile-drawer__group-toggle"
-                        onClick={() => setExploreOpen((v) => !v)}
-                        aria-expanded={exploreOpen}
+                    <NavLink
+                      to="/events"
+                      className={({ isActive }) => `tm3-mobile-drawer__link ${isActive ? "is-active" : ""}`}
+                      onClick={closeMenus}
+                    >
+                      <span>Events & Fellowships</span>
+                      <ArrowUpRight size={15} style={{ opacity: 0.5 }} aria-hidden="true" />
+                    </NavLink>
+
+                    <NavLink
+                      to="/exam-prep"
+                      className={({ isActive }) => `tm3-mobile-drawer__link ${isActive ? "is-active" : ""}`}
+                      onClick={closeMenus}
+                    >
+                      <span>Exam & Interview Prep</span>
+                      <ArrowUpRight size={15} style={{ opacity: 0.5 }} aria-hidden="true" />
+                    </NavLink>
+
+                    <NavLink
+                      to="/knowledge-hub"
+                      className={({ isActive }) => `tm3-mobile-drawer__link ${isActive ? "is-active" : ""}`}
+                      onClick={closeMenus}
+                    >
+                      <span>Knowledge Hub</span>
+                      <ArrowUpRight size={15} style={{ opacity: 0.5 }} aria-hidden="true" />
+                    </NavLink>
+
+                    {LAUNCH_FLAGS.showLearningLibraryPublic && (
+                      <NavLink
+                        to="/learning-videos"
+                        className={({ isActive }) => `tm3-mobile-drawer__link ${isActive ? "is-active" : ""}`}
+                        onClick={closeMenus}
                       >
-                        <span>Resources & Practice</span>
-                        <ChevronDown size={17} style={{ transform: exploreOpen ? "rotate(180deg)" : "none", transition: "transform 0.2s" }} aria-hidden="true" />
-                      </button>
+                        <span><PlayCircle size={15} style={{ verticalAlign: -2, marginRight: 6 }} />Learning Library</span>
+                        <ArrowUpRight size={15} style={{ opacity: 0.5 }} aria-hidden="true" />
+                      </NavLink>
+                    )}
 
-                      {exploreOpen && (
-                        <div className="tm3-mobile-drawer__sublinks">
-                          <Link to="/learning-videos" className="tm3-mobile-drawer__sublink" onClick={closeMenus}>
-                            <PlayCircle size={16} style={{ color: "var(--tm3-primary)" }} aria-hidden="true" />
-                            <span><strong>Learning Library</strong></span>
-                          </Link>
-                          <Link to="/exam-prep" className="tm3-mobile-drawer__sublink" onClick={closeMenus}>
-                            <FileQuestion size={16} style={{ color: "var(--tm3-primary)" }} aria-hidden="true" />
-                            <span><strong>Examination & CBT Simulator</strong></span>
-                          </Link>
-                          <Link to="/knowledge-hub" className="tm3-mobile-drawer__sublink" onClick={closeMenus}>
-                            <Compass size={16} style={{ color: "var(--tm3-primary)" }} aria-hidden="true" />
-                            <span><strong>Knowledge Hub</strong></span>
-                          </Link>
-                          <Link to="/tma-shorts" className="tm3-mobile-drawer__sublink" onClick={closeMenus}>
-                            <Film size={16} style={{ color: "var(--tm3-primary)" }} aria-hidden="true" />
-                            <span><strong>TMA Shorts</strong></span>
-                          </Link>
-                        </div>
-                      )}
-                    </div>
-
-                    <NavLink
-                      to="/webinars"
-                      className={({ isActive }) => `tm3-mobile-drawer__link ${isActive ? "is-active" : ""}`}
-                      onClick={closeMenus}
-                    >
-                      <span>Webinars</span>
-                      <ArrowUpRight size={15} style={{ opacity: 0.5 }} aria-hidden="true" />
-                    </NavLink>
-
-                    <NavLink
-                      to="/workshops"
-                      className={({ isActive }) => `tm3-mobile-drawer__link ${isActive ? "is-active" : ""}`}
-                      onClick={closeMenus}
-                    >
-                      <span>Workshops</span>
-                      <ArrowUpRight size={15} style={{ opacity: 0.5 }} aria-hidden="true" />
-                    </NavLink>
+                    {LAUNCH_FLAGS.showTmaShortsPublic && (
+                      <NavLink
+                        to="/tma-shorts"
+                        className={({ isActive }) => `tm3-mobile-drawer__link ${isActive ? "is-active" : ""}`}
+                        onClick={closeMenus}
+                      >
+                        <span><Film size={15} style={{ verticalAlign: -2, marginRight: 6 }} />TMA Shorts</span>
+                        <ArrowUpRight size={15} style={{ opacity: 0.5 }} aria-hidden="true" />
+                      </NavLink>
+                    )}
                   </div>
 
                   {/* Drawer Footer with Legal & Compliance */}
@@ -533,11 +495,36 @@ function AppRoutes() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/student" element={<StudentDashboard />} />
-          <Route path="/learning-videos" element={<LearningVideos />} />
+          <Route path="/events" element={<EventsHub />} />
+          <Route
+            path="/learning-videos"
+            element={
+              LAUNCH_FLAGS.showLearningLibraryPublic ? (
+                <LearningVideos />
+              ) : (
+                <PhaseTwoHoldCard
+                  title="Learning Library — Coming in Phase 2"
+                  description="Curated video modules and creator explainers are being reviewed by TerraMatrix Academy and will open in Phase 2. Explore our live courses, CBT & interview prep, and Knowledge Hub in the meantime."
+                />
+              )
+            }
+          />
           <Route path="/exam-prep" element={<ExamPractice />} />
           <Route path="/knowledge-hub" element={<KnowledgeHub />} />
           <Route path="/learner-hub" element={<KnowledgeHub />} />
-          <Route path="/tma-shorts" element={<TmaShorts />} />
+          <Route
+            path="/tma-shorts"
+            element={
+              LAUNCH_FLAGS.showTmaShortsPublic ? (
+                <TmaShorts />
+              ) : (
+                <PhaseTwoHoldCard
+                  title="TMA Shorts — Coming in Phase 2"
+                  description="TMA Shorts engineering concept reels are scheduled for Phase 2 release. Use Exam & Interview Prep, Knowledge Hub, or live Events & Courses today."
+                />
+              )
+            }
+          />
           <Route path="/webinars" element={<Webinars />} />
           <Route path="/workshops" element={<Workshops />} />
           <Route path="/courses/:courseId" element={<CourseDetail />} />
@@ -567,12 +554,11 @@ function AppRoutes() {
             <div>
               <h3>Explore</h3>
               <Link to="/student">Courses</Link>
-              <Link to="/learning-videos">Learning library</Link>
-              <Link to="/exam-prep">Examination & CBT Simulator</Link>
+              <Link to="/events">Events & Fellowships</Link>
+              <Link to="/exam-prep">Exam & Interview Prep</Link>
               <Link to="/knowledge-hub">Knowledge Hub</Link>
-              <Link to="/tma-shorts">TMA Shorts</Link>
-              <Link to="/webinars">Webinars</Link>
-              <Link to="/workshops">Workshops</Link>
+              {LAUNCH_FLAGS.showLearningLibraryPublic && <Link to="/learning-videos">Learning library</Link>}
+              {LAUNCH_FLAGS.showTmaShortsPublic && <Link to="/tma-shorts">TMA Shorts</Link>}
             </div>
             <div>
               <h3>Academy</h3>
