@@ -35,3 +35,23 @@ After completing ANY feature, the AI assistant MUST execute:
 - Ensure all interactive controls have `:focus-visible` styling and accessible names.
 - Ensure all forms have explicit `<label htmlFor="...">` associations.
 - Verify color contrast passes WCAG 2.2 AA (4.5:1 normal text, 3:1 large text).
+
+---
+
+## 4. Continuous Portal Quality, Design & Live QA Gate
+Before committing or pushing any UI, CSS, routing, or database change, verify the portal end-to-end against these checks:
+
+1. **Automated Design & Code Quality:**
+   - Run `npm run build` (`tsc -b && vite build`), `npx eslint` on modified files, `npm run inventory:routes`, `npm run audit:dupes`, and `npx --yes impeccable detect --json src`.
+2. **Accessibility & Keyboard UX:**
+   - Never use `window.alert()` or `window.confirm()` in user/admin flows; reuse `<InlineNotice>` and `<ConfirmModal>` from `src/components/Ui.tsx`.
+   - Attach `useModalAccessibility` (`src/lib/useModalAccessibility.ts`) to every modal/dialog for `Escape`-to-close, `Tab`/`Shift+Tab` focus trapping, and focus restoration.
+   - Give every icon-only or symbol-only (`×`, `<X />`) button an explicit `aria-label` (with `aria-hidden="true"` on decorative icons), use native `<button>` instead of `<div onClick>`, and provide Pause/Resume + `prefers-reduced-motion` support on auto-advancing carousels.
+3. **UX Copy & Formatter Consistency:**
+   - Keep `"Enrol"` / `"Enrolment"` spelling uniform across UI copy, use `…` in placeholders, keep upload/payment copy accurate, and format course durations via `formatDuration` (`src/lib/catalogData.ts`) without appending extra `"hrs"`.
+4. **Theming, Responsive Layout & Asset Base:**
+   - Use `var(--tm3-*)` design tokens (never hardcoded light-only hex colors) so `[data-theme="dark"]` renders cleanly.
+   - Test both Desktop (`1440×900`) and Mobile (`390×844`): verify the hamburger menu drawer, DPDP consent banner clearance over hero CTAs, and the Admin mobile `<select>` switcher (`.tm3-admin-mobile-nav` at `<= 900px`).
+   - Keep `vite.config.ts` `base` relative (`process.env.VITE_ASSET_BASE || '/'`) so previews and deployments serve their own built assets.
+5. **Supabase & Route Integrity:**
+   - Confirm `src/lib/appsScriptApi.ts` only queries tables defined in `supabase/schema.sql`, all routes (including `/accessibility` and `*` `NotFound`) render, and preview/live network logs have zero `404` Supabase calls or console errors.
