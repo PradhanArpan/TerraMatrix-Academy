@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import {
   TERMS_VERSION,
+  UNDER_13_NOTICE,
   isAgeGateSessionBlocked,
   markAgeGateSessionBlocked,
   type AgeBracket,
@@ -43,6 +44,23 @@ export function IndiaComplianceFields({
           <option value="18_plus">18 years or older</option>
         </select>
       </label>
+
+      {blocked && (
+        <div
+          role="status"
+          style={{
+            padding: "8px 12px",
+            borderRadius: 8,
+            background: "var(--tm3-danger-soft)",
+            border: "1px solid var(--tm3-border)",
+            color: "var(--tm3-ink)",
+            fontSize: "0.8rem",
+            lineHeight: 1.5,
+          }}
+        >
+          {UNDER_13_NOTICE}
+        </div>
+      )}
 
       <label
         htmlFor={`${idPrefix}-terms-agree`}

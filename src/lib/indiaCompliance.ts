@@ -2,6 +2,8 @@ export type AgeBracket = "" | "under_13" | "13_to_17" | "18_plus";
 
 export const TERMS_VERSION = "3.2";
 export const PRIVACY_VERSION = "DPDP-2023-2026.1";
+export const UNDER_13_NOTICE =
+  "Learners under 13 years cannot submit independent registrations without verifiable parent or institutional consent. Please ask a parent/guardian or your institution to contact grievance@terramatrix.in.";
 const AGE_BLOCK_KEY = "tm_age_gate_blocked";
 
 export function isAgeGateSessionBlocked(): boolean {
@@ -26,7 +28,7 @@ export function validateIndiaCompliance(
 ): string | null {
   if (isAgeGateSessionBlocked() || ageBracket === "under_13") {
     markAgeGateSessionBlocked();
-    return "Learners under 13 years cannot submit independent registrations without verifiable parent or institutional consent. Please ask a parent/guardian or your institution to contact grievance@terramatrix.in.";
+    return UNDER_13_NOTICE;
   }
   if (!ageBracket) {
     return "Please select your age group before submitting.";

@@ -306,7 +306,7 @@ export function FullPaperViewer({
         >
           <div>
             <strong style={{ display: "flex", alignItems: "center", gap: 6, color: "var(--tm3-ink)" }}>
-              <Lock size={15} aria-hidden="true" /> {hiddenCount} more solved questions in this set
+              <Lock size={15} aria-hidden="true" /> {hiddenCount} more solved {hiddenCount === 1 ? "question" : "questions"} in this set
             </strong>
             <span style={{ fontSize: "0.82rem", color: "var(--tm3-text-soft)" }}>
               Create a free Learner account with your email to read every question and unlock 50-question comprehensive mock papers.
