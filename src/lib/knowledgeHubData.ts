@@ -131,7 +131,9 @@ type AutoCalculatorId =
   | "concrete_moment"
   | "column_buckling"
   | "reynolds_pipe"
-  | "earth_pressure";
+  | "earth_pressure"
+  | "bayesian_inference"
+  | "carnot_thermo";
 
 type AutoCalculatorItem = {
   id: AutoCalculatorId;
@@ -900,6 +902,85 @@ const DEFAULT_CALCULATORS: AutoCalculatorItem[] = [
           `Fluid Density (ρ) = ${rho} kg/m³, Viscosity (μ) = ${(mu * 1000).toFixed(2)} mPa·s`,
           `Flow Regime: ${regime}`,
           `Darcy-Weisbach Friction Factor (f) ≈ ${frictionFactor.toFixed(4)}`,
+        ],
+      };
+    },
+  },
+  {
+    id: "bayesian_inference",
+    name: "Bayesian Beta-Binomial & Sample Precision Estimator",
+    branch: "General Engineering & Applied Sciences",
+    department: "Quantitative Methods & Statistics",
+    formula: "E[p | k, n] = (α₀ + k) / (α₀ + β₀ + n),  SE = √(p̂(1 - p̂) / n)",
+    description: "Evaluates the conjugate Beta posterior mean, 95% normal-approx credible interval, and required 4× scaling check for experimental or field proportion studies.",
+    inputs: [
+      { key: "alpha0", label: "Prior Alpha (α₀)", unit: "-", defaultValue: 2, step: 0.5 },
+      { key: "beta0", label: "Prior Beta (β₀)", unit: "-", defaultValue: 2, step: 0.5 },
+      { key: "successes", label: "Observed Successes (k)", unit: "count", defaultValue: 18, step: 1 },
+      { key: "trials", label: "Total Observations (n)", unit: "count", defaultValue: 25, step: 1 },
+    ],
+    calculate: (inputs) => {
+      const a0 = Math.max(0.1, inputs.alpha0 ?? 2);
+      const b0 = Math.max(0.1, inputs.beta0 ?? 2);
+      const n = Math.max(1, Math.round(inputs.trials ?? 25));
+      const k = Math.min(n, Math.max(0, Math.round(inputs.successes ?? 18)));
+
+      const aPost = a0 + k;
+      const bPost = b0 + (n - k);
+      const total = aPost + bPost;
+      const mean = aPost / total;
+      const sd = Math.sqrt((mean * (1 - mean)) / (total + 1));
+      const ciLow = Math.max(0, mean - 1.96 * sd);
+      const ciHigh = Math.min(1, mean + 1.96 * sd);
+
+      return {
+        resultKey: "posterior_mean",
+        resultLabel: "Posterior Success Rate E[p | data]",
+        value: (mean * 100).toFixed(2),
+        unit: "%",
+        steps: [
+          `Posterior Parameters: α_post = ${a0} + ${k} = ${aPost.toFixed(1)}, β_post = ${b0} + ${n - k} = ${bPost.toFixed(1)}`,
+          `Posterior Mean = ${aPost.toFixed(1)} / ${total.toFixed(1)} = ${(mean * 100).toFixed(2)}% (vs raw MLE ${((k / n) * 100).toFixed(2)}%)`,
+          `Posterior Std. Dev. ≈ ${(sd * 100).toFixed(2)}%`,
+          `Approx. 95% Credible Interval = [${(ciLow * 100).toFixed(1)}%, ${(ciHigh * 100).toFixed(1)}%]`,
+        ],
+      };
+    },
+  },
+  {
+    id: "carnot_thermo",
+    name: "Carnot Efficiency & Reversible Heat Pump COP",
+    branch: "Mechanical & Aerospace",
+    department: "Thermodynamics & Energy Systems",
+    formula: "η_max = 1 - (TL / TH),  COP_R = TL / (TH - TL),  COP_HP = COP_R + 1",
+    description: "Computes absolute Kelvin reservoir temperatures, Second-Law Carnot engine thermal efficiency bounds, and maximum refrigeration/heat-pump Coefficients of Performance.",
+    inputs: [
+      { key: "tHot", label: "Hot Reservoir Temp (TH)", unit: "°C", defaultValue: 627, step: 10 },
+      { key: "tCold", label: "Cold Reservoir Temp (TL)", unit: "°C", defaultValue: 27, step: 5 },
+      { key: "qIn", label: "Heat Input Rate (Q_H)", unit: "kW", defaultValue: 100, step: 10 },
+    ],
+    calculate: (inputs) => {
+      const thC = inputs.tHot ?? 627;
+      const tlC = Math.min(thC - 1, inputs.tCold ?? 27);
+      const qH = Math.max(0, inputs.qIn ?? 100);
+      const th = Math.max(1, thC + 273.15);
+      const tl = Math.max(1, tlC + 273.15);
+
+      const eta = Math.max(0, 1 - tl / th);
+      const copR = tl / Math.max(1, th - tl);
+      const copHP = copR + 1;
+      const wMax = eta * qH;
+
+      return {
+        resultKey: "carnot_eff",
+        resultLabel: "Maximum Carnot Thermal Efficiency",
+        value: (eta * 100).toFixed(2),
+        unit: "%",
+        steps: [
+          `Absolute Temperatures: TH = ${th.toFixed(2)} K, TL = ${tl.toFixed(2)} K`,
+          `Carnot Efficiency Limit η_max = 1 − (${tl.toFixed(2)} / ${th.toFixed(2)}) = ${(eta * 100).toFixed(2)}%`,
+          `Max Reversible Power Output W_net,max = ${wMax.toFixed(2)} kW for Q_H = ${qH} kW`,
+          `Reversible Cycles: COP_Refrigerator = ${copR.toFixed(2)}, COP_HeatPump = ${copHP.toFixed(2)}`,
         ],
       };
     },

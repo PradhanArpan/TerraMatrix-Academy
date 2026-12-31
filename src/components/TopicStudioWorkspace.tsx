@@ -656,13 +656,16 @@ export function TopicStudioWorkspace({
           <div
             style={{
               display: "grid",
+              gridTemplateColumns: "minmax(0, 1fr)",
               gap: 10,
               maxHeight: 360,
               overflowY: "auto",
+              overflowX: "hidden",
               padding: 14,
               borderRadius: 10,
               background: "var(--tm3-surface-muted)",
               border: "1px solid var(--tm3-border)",
+              minWidth: 0,
             }}
           >
             {chatHistory.map((turn, idx) => (
@@ -671,12 +674,15 @@ export function TopicStudioWorkspace({
                 style={{
                   justifySelf: turn.role === "user" ? "end" : "start",
                   maxWidth: "92%",
+                  minWidth: 0,
+                  boxSizing: "border-box",
                   padding: "10px 14px",
                   borderRadius: 10,
                   background: turn.role === "user" ? "var(--tm3-primary)" : "var(--tm3-surface)",
                   color: turn.role === "user" ? "#ffffff" : "var(--tm3-ink)",
                   border: "1px solid var(--tm3-border)",
                   display: "grid",
+                  gridTemplateColumns: "minmax(0, 1fr)",
                   gap: 6,
                 }}
               >
@@ -685,7 +691,7 @@ export function TopicStudioWorkspace({
                     {turn.modeLabel}
                   </span>
                 )}
-                <div style={{ fontSize: "0.86rem", lineHeight: 1.55, whiteSpace: "pre-line" }}>
+                <div style={{ fontSize: "0.86rem", lineHeight: 1.55, whiteSpace: "pre-line", minWidth: 0, overflowWrap: "anywhere", wordBreak: "break-word" }}>
                   <MathText text={turn.text} />
                 </div>
                 {turn.citations && turn.citations.length > 0 && (

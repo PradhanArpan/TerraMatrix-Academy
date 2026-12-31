@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { HashRouter, Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
+import { HashRouter, Link, Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import {
   ArrowUpRight,
   BookOpen,
@@ -601,6 +601,7 @@ function AppRoutes() {
           />
           <Route path="/exam-prep" element={<ExamPractice />} />
           <Route path="/knowledge-hub" element={<KnowledgeHub />} />
+          <Route path="/knowledge" element={<Navigate to="/knowledge-hub" replace />} />
           <Route path="/learner-hub" element={<KnowledgeHub />} />
           <Route
             path="/tma-shorts"

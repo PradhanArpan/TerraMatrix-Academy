@@ -29,39 +29,77 @@ const DEFAULT_N8N_PYQ_FORM_URL =
 const N8N_PYQ_WORKFLOW_URL =
   "https://terra-matrix-academy.app.n8n.cloud/workflow/4Y8tkJL7RNULhhO0";
 
-const SAMPLE_INGEST_TEMPLATE = {
-  paperCode: "gate_ce_sample_import",
-  paperTitle: "GATE Civil Sample Import Set",
-  examFamily: "GATE",
-  discipline: "Civil & Infrastructure",
-  subjectName: "Civil Engineering",
-  examYear: 2025,
-  shiftSet: "Set 1",
-  durationMinutes: 180,
-  totalMarks: 100,
-  isPublished: false,
-  questions: [
-    {
-      questionNumber: 1,
-      questionType: "NAT",
-      topic: "Open Channel Hydraulics",
-      subtopic: "Critical Depth",
-      difficulty: "Intermediate",
-      questionMd:
-        "A rectangular channel of width $B = 2.0\\text{ m}$ carries a discharge $Q = 6.0\\text{ m}^3/\\text{s}$. Taking $g = 9.81\\text{ m/s}^2$, compute the critical depth $y_c$ (in m, rounded to 2 decimal places).",
-      options: [],
-      correctIndex: 0,
-      natRange: [0.96, 0.99],
-      natUnit: "m",
-      explanationMd:
-        "Unit discharge $q = Q/B = 3.0\\text{ m}^2/\\text{s}$. Critical depth $y_c = (q^2/g)^{1/3} = (9/9.81)^{1/3} \\approx 0.97\\text{ m}$.",
-      formulaLatex: "y_c = \\left(\\frac{q^2}{g}\\right)^{1/3}",
-      sourceCitation: "GATE Hydraulics Verification Sample",
+const SAMPLE_INGEST_PRESETS: Array<{ label: string; payload: Record<string, unknown> }> = [
+  {
+    label: "Sample: GATE Hydraulics",
+    payload: {
+      paperCode: "gate_ce_sample_import",
+      paperTitle: "GATE Civil Sample Import Set",
+      examFamily: "GATE",
+      discipline: "Civil & Infrastructure",
+      subjectName: "Civil Engineering",
       examYear: 2025,
-      isSample: false,
+      shiftSet: "Set 1",
+      durationMinutes: 180,
+      totalMarks: 100,
+      isPublished: false,
+      questions: [
+        {
+          questionNumber: 1,
+          questionType: "NAT",
+          topic: "Open Channel Hydraulics",
+          subtopic: "Critical Depth",
+          difficulty: "Intermediate",
+          questionMd:
+            "A rectangular channel of width $B = 2.0\\text{ m}$ carries a discharge $Q = 6.0\\text{ m}^3/\\text{s}$. Taking $g = 9.81\\text{ m/s}^2$, compute the critical depth $y_c$ (in m, rounded to 2 decimal places).",
+          options: [],
+          correctIndex: 0,
+          natRange: [0.96, 0.99],
+          natUnit: "m",
+          explanationMd:
+            "Unit discharge $q = Q/B = 3.0\\text{ m}^2/\\text{s}$. Critical depth $y_c = (q^2/g)^{1/3} = (9/9.81)^{1/3} \\approx 0.97\\text{ m}$.",
+          formulaLatex: "y_c = \\left(\\frac{q^2}{g}\\right)^{1/3}",
+          sourceCitation: "GATE Hydraulics Verification Sample",
+          examYear: 2025,
+          isSample: false,
+        },
+      ],
     },
-  ],
-};
+  },
+  {
+    label: "Sample: Statistics & Bayes",
+    payload: {
+      paperCode: "stats_bayesian_sample_import",
+      paperTitle: "Quantitative Statistics & Bayesian Inference Set",
+      examFamily: "GATE",
+      discipline: "General Engineering & Applied Sciences",
+      subjectName: "Applied Statistics",
+      examYear: 2025,
+      shiftSet: "Model Set",
+      durationMinutes: 60,
+      totalMarks: 25,
+      isPublished: false,
+      questions: [
+        {
+          questionNumber: 1,
+          questionType: "MCQ",
+          topic: "Statistical Inference",
+          subtopic: "Bayesian Conjugate Prior",
+          difficulty: "Intermediate",
+          questionMd:
+            "Starting from a uniform prior $\\text{Beta}(1,1)$, 7 successes are observed in 10 independent Bernoulli trials. What is the posterior mean?",
+          options: ["0.50", "0.67", "0.70", "0.75"],
+          correctIndex: 1,
+          explanationMd:
+            "Posterior parameters are $\\alpha = 1+7=8, \\beta = 1+3=4$, giving posterior mean $8/(8+4) \\approx 0.67$.",
+          sourceCitation: "TerraMatrix Statistics Reference",
+          examYear: 2025,
+          isSample: false,
+        },
+      ],
+    },
+  },
+];
 
 export function AdminPyqPapersSection() {
   const [papers, setPapers] = useState<AdminExamPaperSummary[]>([]);
@@ -387,14 +425,17 @@ export function AdminPyqPapersSection() {
               Admin Direct JSON Batch Ingest (`ingest-exam-paper`)
             </strong>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <button
-                type="button"
-                className="tm3-button tm3-button--outline"
-                style={{ fontSize: "0.74rem", minHeight: 28, padding: "4px 10px" }}
-                onClick={() => setJsonText(JSON.stringify(SAMPLE_INGEST_TEMPLATE, null, 2))}
-              >
-                Load Sample JSON
-              </button>
+              {SAMPLE_INGEST_PRESETS.map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  className="tm3-button tm3-button--outline"
+                  style={{ fontSize: "0.74rem", minHeight: 28, padding: "4px 10px" }}
+                  onClick={() => setJsonText(JSON.stringify(preset.payload, null, 2))}
+                >
+                  {preset.label}
+                </button>
+              ))}
               <label
                 className="tm3-button tm3-button--outline"
                 style={{ fontSize: "0.74rem", minHeight: 28, padding: "4px 10px", cursor: "pointer" }}

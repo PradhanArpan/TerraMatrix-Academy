@@ -28,11 +28,11 @@
 
 ## 3. Clickwrap Terms Acceptance & Audit Trail
 - **Engineering Implemented:**
-  - Explicit **unchecked clickwrap checkbox** (`I agree to the Terms of Service (v3.2) and Privacy Notice (DPDP Act 2023)`) on public course registrations, webinar/workshop registrations, and homepage enquiries.
-  - Timestamped audit logging into `public.user_consent_audit_log` with `terms_version`, `privacy_version`, `age_confirmed_13_plus`, `context`, and `user_agent`.
+  - Explicit **unchecked clickwrap checkbox** (`I agree to the Terms of Service (v3.2) and Privacy Notice (DPDP Act 2023)`) on Free Learner accounts (`src/pages/StudentLogin.tsx` via `registerOrVerifyFreeLearner` -> `public.free_learners`), public course registrations, webinar/workshop registrations, and homepage enquiries (`validateIndiaCompliance` in `src/components/IndiaComplianceFields.tsx`).
+  - Timestamped audit logging into `public.user_consent_audit_log` with `terms_version`, `privacy_version`, `age_confirmed_13_plus`, `context`, and `user_agent` (and guest CBT exam attempts isolated to an anonymous non-PII bucket with one-click local clear).
 - **⚖️ Requires Lawyer Review:**
-  - Review whether IP addresses should be stored or truncated/hashed in `user_consent_audit_log` (data minimisation under DPDP Act 2023).
-  - Review Limitation of Liability / Engineering Calculation Disclaimer wording (`src/pages/TermsOfService.tsx` Section 6) for calculators and exam prep modules, and confirm governing courts (`Bengaluru` / `Kolkata`, India).
+  - Review whether IP addresses should be stored or truncated/hashed in `user_consent_audit_log` and `free_learners` (data minimisation under DPDP Act 2023).
+  - Review Limitation of Liability / Technical & Educational Calculation Disclaimer wording (`src/pages/TermsOfService.tsx` Section 6) for calculators, AI Subject Tutor responses, and exam prep modules, and confirm governing courts (`Bengaluru` / `Kolkata`, India).
   - Establish a re-prompt workflow whenever `TERMS_VERSION` (`3.2`) or `PRIVACY_VERSION` (`DPDP-2023-2026.1`) increases materially.
 
 ---
