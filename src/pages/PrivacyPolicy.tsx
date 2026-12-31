@@ -1,5 +1,6 @@
 import { ShieldCheck, ArrowLeft, Mail, MapPin } from "lucide-react";
 import { Link } from "react-router-dom";
+import { LEGAL_PROFILE } from "../lib/legalConfig";
 
 export default function PrivacyPolicy() {
   return (
@@ -9,7 +10,7 @@ export default function PrivacyPolicy() {
       </Link>
 
       <header className="tm3-legal-header">
-        <div style={{ display: "flex", alignItems: "center", gap: 10, color: "var(--tm3-green-700)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, color: "var(--tm3-primary-ink)" }}>
           <ShieldCheck size={28} />
           <span style={{ fontWeight: 800, textTransform: "uppercase", fontSize: 12, letterSpacing: "0.08em" }}>
             Regulatory Compliance Notice
@@ -17,7 +18,7 @@ export default function PrivacyPolicy() {
         </div>
         <h1>Data Privacy Policy & Data Protection Charter</h1>
         <div className="tm3-legal-meta">
-          <span>Effective Date: 14 October 2026</span>
+          <span>Effective Date: {LEGAL_PROFILE.effectiveDate}</span>
           <span>Version: 3.2 (DPDP Act 2023 & GDPR Aligned)</span>
           <span>Jurisdiction: Republic of India</span>
         </div>
@@ -36,9 +37,9 @@ export default function PrivacyPolicy() {
           The Data Fiduciary responsible for the processing of personal data on this platform is:
         </p>
         <p>
-          <strong>TerraMatrix Academy</strong> (Engineering Intelligence Platform)<br />
-          Division of TerraMatrix Engineering & Environmental Geotechnics Private Limited<br />
-          Registered in India. Contact: <code>compliance@terramatrix.in</code>
+          <strong>{LEGAL_PROFILE.brandName}</strong> (Engineering Intelligence Platform)<br />
+          Division of {LEGAL_PROFILE.legalEntityName}<br />
+          Registered in India. Contact: <code>{LEGAL_PROFILE.complianceEmail}</code>
         </p>
 
         <h2>2. Categories of Personal Data Collected</h2>
@@ -120,12 +121,12 @@ export default function PrivacyPolicy() {
           of the designated Grievance Officer are set forth below:
         </p>
         <div className="tm3-legal-highlight">
-          <p><strong>Designated Grievance Redressal Officer:</strong></p>
+          <p><strong>{LEGAL_PROFILE.grievanceOfficerName}:</strong></p>
           <p style={{ display: "flex", alignItems: "center", gap: 8, margin: "6px 0" }}>
-            <Mail size={16} /> <strong>Email:</strong> <code>grievance@terramatrix.in</code>
+            <Mail size={16} /> <strong>Email:</strong> <code>{LEGAL_PROFILE.grievanceEmail}</code>
           </p>
           <p style={{ display: "flex", alignItems: "center", gap: 8, margin: "6px 0" }}>
-            <MapPin size={16} /> <strong>Address:</strong> Data Governance Cell, TerraMatrix Academy, Technology Hub, Bengaluru / Kolkata, India.
+            <MapPin size={16} /> <strong>Address:</strong> {LEGAL_PROFILE.registeredOfficeAddress}
           </p>
           <p style={{ margin: "6px 0", fontSize: 13, color: "var(--tm3-text-soft)" }}>
             Response Timeline: Acknowledgement within 24 hours; final resolution within 30 days as mandated by law.

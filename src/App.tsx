@@ -51,7 +51,7 @@ type ThemeMode = "light" | "dark";
 const workspaceRoutes = ["/student-portal", "/student-classroom", "/instructor-portal", "/admin"];
 
 function isWorkspacePath(pathname: string) {
-  return workspaceRoutes.some((path) => pathname.startsWith(path));
+  return workspaceRoutes.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
 
 function PhaseTwoHoldCard({ title, description }: { title: string; description: string }) {

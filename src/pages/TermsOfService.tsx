@@ -1,5 +1,6 @@
-import { FileText, ArrowLeft, Scale, CheckCircle2 } from "lucide-react";
+import { FileText, ArrowLeft, CheckCircle2 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { LEGAL_PROFILE } from "../lib/legalConfig";
 
 export default function TermsOfService() {
   return (
@@ -9,7 +10,7 @@ export default function TermsOfService() {
       </Link>
 
       <header className="tm3-legal-header">
-        <div style={{ display: "flex", alignItems: "center", gap: 10, color: "var(--tm3-green-700)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, color: "var(--tm3-primary-ink)" }}>
           <FileText size={28} />
           <span style={{ fontWeight: 800, textTransform: "uppercase", fontSize: 12, letterSpacing: "0.08em" }}>
             Institutional Terms of Service
@@ -17,7 +18,7 @@ export default function TermsOfService() {
         </div>
         <h1>Terms of Service & Academic Code of Conduct</h1>
         <div className="tm3-legal-meta">
-          <span>Effective Date: 14 October 2026</span>
+          <span>Effective Date: {LEGAL_PROFILE.effectiveDate}</span>
           <span>Version: 3.2</span>
           <span>Governing Law: Republic of India</span>
         </div>
@@ -48,15 +49,15 @@ export default function TermsOfService() {
         <p>To uphold the professional value of TerraMatrix credentials in industry and research:</p>
         <div style={{ display: "grid", gap: 12, margin: "18px 0" }}>
           <div style={{ display: "flex", gap: 10 }}>
-            <CheckCircle2 size={18} color="var(--tm3-green-700)" style={{ flexShrink: 0, marginTop: 3 }} />
+            <CheckCircle2 size={18} color="var(--tm3-primary-ink)" style={{ flexShrink: 0, marginTop: 3 }} />
             <span><strong>Originality:</strong> All project assignments, design calculations, and capstone submissions must represent your own authentic work.</span>
           </div>
           <div style={{ display: "flex", gap: 10 }}>
-            <CheckCircle2 size={18} color="var(--tm3-green-700)" style={{ flexShrink: 0, marginTop: 3 }} />
+            <CheckCircle2 size={18} color="var(--tm3-primary-ink)" style={{ flexShrink: 0, marginTop: 3 }} />
             <span><strong>Anti-Plagiarism:</strong> Automated code and text similarity detection may be run on submitted models. Submissions found in breach of ethics will be nullified.</span>
           </div>
           <div style={{ display: "flex", gap: 10 }}>
-            <CheckCircle2 size={18} color="var(--tm3-green-700)" style={{ flexShrink: 0, marginTop: 3 }} />
+            <CheckCircle2 size={18} color="var(--tm3-primary-ink)" style={{ flexShrink: 0, marginTop: 3 }} />
             <span><strong>Cryptographic Verification:</strong> Each verified certificate contains a unique cryptographic ID and public verification URL. Any alteration of digital certificates is illegal and renders the credential permanently void.</span>
           </div>
         </div>
@@ -64,7 +65,7 @@ export default function TermsOfService() {
         <h2>4. Intellectual Property Rights</h2>
         <p>
           All course lectures, proprietary geotechnical dataset benchmarks, engineering calculators, interactive visuals,
-          and educational materials available on TerraMatrix Academy are the intellectual property of TerraMatrix Technologies
+          and educational materials available on {LEGAL_PROFILE.brandName} are the intellectual property of {LEGAL_PROFILE.legalEntityName}
           or its affiliated instructors, protected under the <strong>Indian Copyright Act, 1957</strong> and international copyright treaties.
         </p>
         <p>
@@ -88,7 +89,7 @@ export default function TermsOfService() {
         <p>
           These Terms of Service are governed by and construed in accordance with the laws of India. Any dispute or claim
           arising out of or in connection with these Terms shall be subject to the exclusive jurisdiction of the competent courts
-          located in Bengaluru or Kolkata, India.
+          located in {LEGAL_PROFILE.courtsJurisdiction}.
         </p>
       </div>
     </div>

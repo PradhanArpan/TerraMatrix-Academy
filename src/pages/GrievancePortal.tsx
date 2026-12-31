@@ -3,6 +3,7 @@ import { ArrowLeft, CheckCircle2, Mail, MapPin, Scale, ShieldCheck } from "lucid
 import { Link } from "react-router-dom";
 import { InlineNotice } from "../components/Ui";
 import { submitGrievanceNotice } from "../lib/appsScriptApi";
+import { LEGAL_PROFILE } from "../lib/legalConfig";
 
 type NoticeCategory =
   | "copyright_takedown"
@@ -82,7 +83,7 @@ export default function GrievancePortal() {
       </Link>
 
       <header className="tm3-legal-header">
-        <div style={{ display: "flex", alignItems: "center", gap: 10, color: "var(--tm3-green-700)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, color: "var(--tm3-primary-ink)" }}>
           <Scale size={28} aria-hidden="true" />
           <span style={{ fontWeight: 800, textTransform: "uppercase", fontSize: 12, letterSpacing: "0.08em" }}>
             IT Rules 2021 · Copyright Act 1957 · DPDP Act 2023
@@ -98,12 +99,12 @@ export default function GrievancePortal() {
 
       <div className="tm3-legal-body">
         <div className="tm3-legal-highlight">
-          <p><strong>Designated Grievance Officer (India):</strong></p>
+          <p><strong>{LEGAL_PROFILE.grievanceOfficerName}:</strong></p>
           <p style={{ display: "flex", alignItems: "center", gap: 8, margin: "6px 0" }}>
-            <Mail size={16} aria-hidden="true" /> <strong>Email:</strong> <code>grievance@terramatrix.in</code> (cc <code>compliance@terramatrix.in</code>)
+            <Mail size={16} aria-hidden="true" /> <strong>Email:</strong> <code>{LEGAL_PROFILE.grievanceEmail}</code> (cc <code>{LEGAL_PROFILE.complianceEmail}</code>)
           </p>
           <p style={{ display: "flex", alignItems: "center", gap: 8, margin: "6px 0" }}>
-            <MapPin size={16} aria-hidden="true" /> <strong>Office:</strong> Data Governance & IP Cell, TerraMatrix Academy, Bengaluru / Kolkata, India.
+            <MapPin size={16} aria-hidden="true" /> <strong>Office:</strong> {LEGAL_PROFILE.registeredOfficeAddress}
           </p>
         </div>
 
@@ -123,7 +124,7 @@ export default function GrievancePortal() {
         {receiptNumber && (
           <div className="tm3-legal-highlight" role="status">
             <p style={{ display: "flex", alignItems: "center", gap: 8, margin: 0 }}>
-              <CheckCircle2 size={18} color="var(--tm3-green-700)" aria-hidden="true" />
+              <CheckCircle2 size={18} color="var(--tm3-primary-ink)" aria-hidden="true" />
               <strong>Notice Logged — Reference {receiptNumber}</strong>
             </p>
             <p style={{ margin: "6px 0 0", fontSize: "0.9rem" }}>
