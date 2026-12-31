@@ -127,7 +127,7 @@ const OFFICIAL_WATCHLIST: WatchFeed[] = [
     organization: "Indian Institute of Technology Madras",
     category: "Research Fellowship",
     discipline: "General Engineering & Applied Sciences",
-    officialUrl: "https://sfp.iitm.ac.in/",
+    officialUrl: "https://ssp.iitm.ac.in/",
     sourceFeed: "IIT Madras SFP Portal",
     defaultDeadlineText: "2027 Call Expected Feb–Mar 2027",
     defaultStatus: "Upcoming / Tentative",
@@ -158,11 +158,11 @@ const OFFICIAL_WATCHLIST: WatchFeed[] = [
 ];
 
 const EXAM_PORTAL_WATCHLIST = [
-  { id: "cal_gate_2026", name: "GATE National Examination", url: "https://gate2026.iitg.ac.in/" },
+  { id: "cal_gate_2027", name: "GATE 2027 National Examination", url: "https://gate2027.iitm.ac.in/" },
   { id: "cal_upsc_ese", name: "UPSC Engineering Services (ESE)", url: "https://upsc.gov.in/" },
   { id: "cal_ssc_je", name: "SSC Junior Engineer (JE)", url: "https://ssc.gov.in/" },
   { id: "cal_isro_icrb", name: "ISRO ICRB Recruitment", url: "https://www.isro.gov.in/Careers.html" },
-  { id: "cal_barc_oces", name: "BARC OCES / DGFS", url: "https://barcoces.in/" },
+  { id: "cal_barc_oces", name: "BARC OCES / DGFS 2027", url: "https://www.barcocesexam.in/" },
 ];
 
 const MONTHS: Record<string, string> = {
