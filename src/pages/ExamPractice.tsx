@@ -24,13 +24,14 @@ import {
 import { MathText } from "../components/MathText";
 import {
   DISCIPLINE_TRACKS,
+  getCalendarUrgency,
   loadExamCalendars,
   type ExamCalendarItem,
 } from "../lib/knowledgeHubData";
 import {
   EXAM_QUESTIONS,
+  OFFICIAL_PYQ_ARCHIVES,
   evaluateQuestionResponse,
-  getRandomCbtQuestions,
   isQuestionAttempted,
   loadExamTracks,
   loadUserExamAttempts,
@@ -41,6 +42,7 @@ import {
   type ExamTrack,
   type UserQuestionResponse,
 } from "../lib/examBankData";
+import { buildExamPaperQuestions, fetchPublicExamPapers } from "../lib/appsScriptApi";
 
 type QuestionStatus = "not_visited" | "not_answered" | "answered" | "marked_for_review";
 type PortalSection = "papers" | "bank" | "interview" | "calendars";
@@ -58,11 +60,13 @@ const EXAM_HEAD_ORDER: Array<"All" | ExamHeadCategory> = [
 export default function ExamPractice() {
   const [section, setSection] = useState<PortalSection>("papers");
   const [activePaperTrack, setActivePaperTrack] = useState<ExamTrack | null>(null);
-  const [tracks, setTracks] = useState<ExamTrack[]>([]);
+  const [tracks, setTracks] = useState<ExamTrack[]>(() => loadExamTracks());
+  const [allQuestions, setAllQuestions] = useState<ExamQuestion[]>(EXAM_QUESTIONS);
   const [calendars, setCalendars] = useState<ExamCalendarItem[]>([]);
   const [recentAttempts, setRecentAttempts] = useState<ExamAttemptResult[]>([]);
   const [selectedHead, setSelectedHead] = useState<"All" | ExamHeadCategory>("All");
   const [calendarBranch, setCalendarBranch] = useState<string>("All");
+  const [calendarPhaseFilter, setCalendarPhaseFilter] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [studentLogin, setStudentLogin] = useState<{ email: string; name?: string } | null>(null);
 
@@ -82,6 +86,10 @@ export default function ExamPractice() {
   useEffect(() => {
     setTracks(loadExamTracks());
     setCalendars(loadExamCalendars());
+    void fetchPublicExamPapers().then(({ tracks: nextTracks, questions: nextQuestions }) => {
+      setTracks(nextTracks);
+      setAllQuestions(nextQuestions);
+    });
     const raw =
       localStorage.getItem("terramatrix_student_login") ||
       sessionStorage.getItem("terramatrix_student_login");
@@ -126,17 +134,22 @@ export default function ExamPractice() {
   const filteredCalendars = useMemo(() => {
     return calendars.filter((c) => {
       const matchBranch = calendarBranch === "All" || c.branch === calendarBranch;
+      const matchPhase =
+        calendarPhaseFilter === "All" ||
+        (calendarPhaseFilter === "open" && c.status === "Active Registration") ||
+        (calendarPhaseFilter === "upcoming" && (c.status === "Exam Upcoming" || c.status === "Upcoming Announcement")) ||
+        (calendarPhaseFilter === "closed" && c.status === "Closed · Next Cycle Expected");
       const matchQ =
         !searchQuery.trim() ||
         `${c.examName} ${c.conductingBody} ${c.department} ${c.eligibility}`
           .toLowerCase()
           .includes(searchQuery.toLowerCase());
-      return matchBranch && matchQ;
+      return matchBranch && matchPhase && matchQ;
     });
-  }, [calendars, calendarBranch, searchQuery]);
+  }, [calendars, calendarBranch, calendarPhaseFilter, searchQuery]);
 
   const launchCbt = (track: ExamTrack) => {
-    const questions = getRandomCbtQuestions(track.id, track.totalQuestions || 25);
+    const questions = buildExamPaperQuestions(allQuestions, track.id, track.totalQuestions || 25);
     if (questions.length === 0) return;
 
     setCbtTrack(track);
@@ -256,9 +269,9 @@ export default function ExamPractice() {
         description="Structured repository of full question paper sets, topic-indexed MCQ/MSQ/NAT question banks, worked mathematical solutions, technical viva boards and official examination calendars."
         aside={
           <Metric
-            value={`${tracks.length} Sets · ${EXAM_QUESTIONS.length} Qs`}
-            label="Verified Seed Bank"
-            helper="MCQ · MSQ · NAT · Viva"
+            value={`${tracks.length} Sets · ${allQuestions.length} Qs`}
+            label="Verified Repository"
+            helper="Full Sets · MCQ · MSQ · NAT"
           />
         }
       />
@@ -290,7 +303,7 @@ export default function ExamPractice() {
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
                     <BookOpen size={15} aria-hidden="true" /> Topic Question Bank
                   </span>
-                  <span>{EXAM_QUESTIONS.length}</span>
+                  <span>{allQuestions.length}</span>
                 </button>
                 <button
                   type="button"
@@ -356,6 +369,7 @@ export default function ExamPractice() {
             {section === "papers" && activePaperTrack && (
               <FullPaperViewer
                 track={activePaperTrack}
+                questionsOverride={allQuestions.filter((q) => q.trackId === activePaperTrack.id)}
                 onBack={() => setActivePaperTrack(null)}
                 onLaunchTimedCbt={launchCbt}
               />
@@ -369,7 +383,7 @@ export default function ExamPractice() {
                       {selectedHead === "All" ? "All Question Paper Sets" : selectedHead}
                     </h2>
                     <p style={{ margin: "2px 0 0", fontSize: "0.82rem", color: "var(--tm3-text-soft)" }}>
-                      Open any full question paper to inspect all solved questions sequentially or start a timed CBT session.
+                      Open any solved paper sequentially or start a timed CBT session, or access official organizing institute Master PYQ PDFs below.
                     </p>
                   </div>
                   <div style={{ minWidth: 250 }}>
@@ -392,10 +406,58 @@ export default function ExamPractice() {
                   onReadPaper={(track) => setActivePaperTrack(track)}
                   onStartCbt={launchCbt}
                 />
+
+                <div className="tm3-paper-sheet" style={{ marginTop: 8 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+                    <div>
+                      <span className="tm3-eyebrow tm3-eyebrow--green">Direct Organizing Institute Repositories</span>
+                      <h3 style={{ margin: "4px 0 2px", fontSize: "1.02rem", fontWeight: 800, color: "var(--tm3-ink)" }}>
+                        Official Previous Year Master Papers & Answer Keys (PDF)
+                      </h3>
+                      <p style={{ margin: 0, fontSize: "0.8rem", color: "var(--tm3-text-soft)" }}>
+                        Download unedited official question papers and final keys published directly by IITs, UPSC, ISRO, and BARC.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="tm3-opp-list">
+                    {OFFICIAL_PYQ_ARCHIVES.map((arc) => (
+                      <article key={arc.id} className="tm3-opp-row">
+                        <div className="tm3-opp-row__main">
+                          <div className="tm3-opp-row__top">
+                            <Badge tone="green">{arc.organizer}</Badge>
+                            <Badge>{arc.years}</Badge>
+                          </div>
+                          <h4 className="tm3-opp-row__title">{arc.exam}</h4>
+                          <p className="tm3-opp-row__desc">{arc.coverage}</p>
+                        </div>
+                        <div className="tm3-opp-row__col">
+                          <span className="tm3-opp-row__label">Source Authority</span>
+                          <strong style={{ color: "var(--tm3-ink)" }}>{arc.organizer}</strong>
+                        </div>
+                        <div className="tm3-opp-row__col">
+                          <span className="tm3-opp-row__label">Format</span>
+                          <strong style={{ color: "var(--tm3-primary-ink)" }}>Official PDF & Keys</strong>
+                        </div>
+                        <div className="tm3-opp-row__action">
+                          <a
+                            href={arc.officialUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="tm3-button tm3-button--outline"
+                            style={{ fontSize: "0.78rem", padding: "7px 12px", minHeight: 34, gap: 5, whiteSpace: "nowrap" }}
+                          >
+                            Official PDF Portal <ArrowUpRight size={13} aria-hidden="true" />
+                          </a>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                </div>
               </>
             )}
 
-            {section === "bank" && <TopicQuestionBankPanel />}
+            {section === "bank" && <TopicQuestionBankPanel tracks={tracks} questions={allQuestions} />}
 
             {section === "interview" && <InterviewVivaSimulator />}
 
@@ -403,25 +465,33 @@ export default function ExamPractice() {
               <div style={{ display: "grid", gap: 12 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-                    <button
-                      type="button"
-                      className={`tm3-button ${calendarBranch === "All" ? "tm3-button--dark" : "tm3-button--ghost"}`}
-                      onClick={() => setCalendarBranch("All")}
-                      style={{ fontSize: "0.76rem", padding: "4px 10px", minHeight: 28 }}
-                    >
-                      All Disciplines
-                    </button>
-                    {DISCIPLINE_TRACKS.map((d) => (
+                    {[
+                      { id: "All", label: "All Cycles" },
+                      { id: "open", label: "Registration Open" },
+                      { id: "upcoming", label: "Upcoming Exam / Notice" },
+                      { id: "closed", label: "Closed · Next Expected" },
+                    ].map((phase) => (
                       <button
-                        key={d.branch}
+                        key={phase.id}
                         type="button"
-                        className={`tm3-button ${calendarBranch === d.branch ? "tm3-button--dark" : "tm3-button--ghost"}`}
-                        onClick={() => setCalendarBranch(d.branch)}
+                        className={`tm3-button ${calendarPhaseFilter === phase.id ? "tm3-button--dark" : "tm3-button--outline"}`}
+                        onClick={() => setCalendarPhaseFilter(phase.id)}
                         style={{ fontSize: "0.76rem", padding: "4px 10px", minHeight: 28 }}
                       >
-                        {d.label.split("&")[0].trim()}
+                        {phase.label}
                       </button>
                     ))}
+                    <select
+                      aria-label="Filter exam calendars by discipline"
+                      value={calendarBranch}
+                      onChange={(e) => setCalendarBranch(e.target.value)}
+                      style={{ height: 30, fontSize: "0.76rem", borderRadius: 8, paddingInline: 8 }}
+                    >
+                      <option value="All">All Disciplines</option>
+                      {DISCIPLINE_TRACKS.map((d) => (
+                        <option key={d.branch} value={d.branch}>{d.label.split("&")[0].trim()}</option>
+                      ))}
+                    </select>
                   </div>
                   <div style={{ minWidth: 220 }}>
                     <input
@@ -436,42 +506,80 @@ export default function ExamPractice() {
                 </div>
 
                 <div className="tm3-opp-list">
-                  {filteredCalendars.map((item) => (
-                    <article key={item.id} className="tm3-opp-row">
-                      <div className="tm3-opp-row__main">
-                        <div className="tm3-opp-row__top">
-                          <Badge tone={item.status === "Active Registration" ? "green" : "neutral"}>{item.status}</Badge>
-                          <span style={{ fontSize: "0.74rem", color: "var(--tm3-primary-ink)", fontWeight: 700 }}>{item.conductingBody}</span>
+                  {filteredCalendars.map((item) => {
+                    const urgency = getCalendarUrgency(item);
+                    const isClosedCycle = item.status === "Closed · Next Cycle Expected";
+                    return (
+                      <article key={item.id} className="tm3-opp-row">
+                        <div className="tm3-opp-row__main">
+                          <div className="tm3-opp-row__top">
+                            <Badge tone={item.status === "Active Registration" ? "green" : isClosedCycle ? "neutral" : "gold"}>
+                              {item.status}
+                            </Badge>
+                            <Badge tone={urgency.tone}>{urgency.label}</Badge>
+                            <span style={{ fontSize: "0.74rem", color: "var(--tm3-primary-ink)", fontWeight: 700 }}>
+                              {item.conductingBody}
+                            </span>
+                          </div>
+                          <h3 className="tm3-opp-row__title">{item.examName}</h3>
+                          <p className="tm3-opp-row__desc">{item.notes}</p>
+                          <div className="tm3-opp-row__meta">
+                            <span><strong>Branches:</strong> {item.department}</span>
+                            {item.expectedNextNotice && (
+                              <span style={{ color: "var(--tm3-primary-ink)", fontWeight: 700 }}>
+                                <strong>Next Milestone:</strong> {item.expectedNextNotice}
+                              </span>
+                            )}
+                          </div>
                         </div>
-                        <h3 className="tm3-opp-row__title">{item.examName}</h3>
-                        <div className="tm3-opp-row__meta">
-                          <span><strong>Department:</strong> {item.department}</span>
-                          <span><strong>Eligibility:</strong> {item.eligibility}</span>
+                        <div className="tm3-opp-row__col">
+                          <span className="tm3-opp-row__label">Application Window</span>
+                          <strong
+                            style={{
+                              color: item.applicationClosed ? "var(--tm3-text-soft)" : "var(--tm3-primary-ink)",
+                              textDecoration: item.applicationClosed ? "line-through" : "none",
+                            }}
+                          >
+                            {item.applicationWindow}
+                          </strong>
                         </div>
-                      </div>
-                      <div className="tm3-opp-row__col">
-                        <span className="tm3-opp-row__label">Application Window</span>
-                        <strong style={{ color: "var(--tm3-ink)" }}>{item.applicationWindow}</strong>
-                      </div>
-                      <div className="tm3-opp-row__col">
-                        <span className="tm3-opp-row__label">Exam Date</span>
-                        <strong style={{ color: "var(--tm3-primary-ink)" }}>{item.examDate}</strong>
-                      </div>
-                      <div className="tm3-opp-row__action">
-                        <a
-                          href={item.officialUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="tm3-button tm3-button--dark"
-                          style={{ fontSize: "0.78rem", padding: "7px 12px", minHeight: 34, gap: 5, whiteSpace: "nowrap" }}
-                        >
-                          Official Portal <ArrowUpRight size={13} aria-hidden="true" />
-                        </a>
-                      </div>
-                    </article>
-                  ))}
+                        <div className="tm3-opp-row__col">
+                          <span className="tm3-opp-row__label">Exam Schedule</span>
+                          <strong
+                            style={{
+                              color: isClosedCycle ? "var(--tm3-text-soft)" : "var(--tm3-ink)",
+                              textDecoration: isClosedCycle ? "line-through" : "none",
+                            }}
+                          >
+                            {item.examDate}
+                          </strong>
+                        </div>
+                        <div className="tm3-opp-row__action" style={{ display: "grid", gap: 6, justifyItems: "end" }}>
+                          <a
+                            href={item.officialUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="tm3-button tm3-button--dark"
+                            style={{ fontSize: "0.78rem", padding: "7px 12px", minHeight: 34, gap: 5, whiteSpace: "nowrap" }}
+                          >
+                            Official Portal <ArrowUpRight size={13} aria-hidden="true" />
+                          </a>
+                          {item.pastPapersUrl && (
+                            <a
+                              href={item.pastPapersUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{ fontSize: "0.72rem", fontWeight: 700, color: "var(--tm3-primary-ink)", textDecoration: "underline" }}
+                            >
+                              Official PYQs
+                            </a>
+                          )}
+                        </div>
+                      </article>
+                    );
+                  })}
                   {filteredCalendars.length === 0 && (
-                    <EmptyState icon="calendar" title="No exam calendars matched" description="Try another discipline or search keyword." />
+                    <EmptyState icon="calendar" title="No exam calendars matched" description="Try another cycle status, discipline or search keyword." />
                   )}
                 </div>
               </div>

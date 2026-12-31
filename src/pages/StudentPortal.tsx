@@ -20,7 +20,7 @@ import {
 import logo from "../assets/terramatrix-logo.png";
 import heroImage from "../assets/hero-dam.jpg";
 import { Badge, EmptyState } from "../components/Ui";
-import { verifyStudentCredentials } from "../lib/appsScriptApi";
+import { notifySessionChange, verifyStudentCredentials } from "../lib/appsScriptApi";
 import { deriveShortTitle, formatDate, formatDuration, loadCourses, type Course } from "../lib/catalogData";
 
 type EnrollmentStatus = "Enrolled" | "Course Completed" | "Certificate Issued";
@@ -101,6 +101,7 @@ export default function StudentPortal() {
   const logout = () => {
     localStorage.removeItem("terramatrix_student_login");
     sessionStorage.removeItem("terramatrix_student_login");
+    notifySessionChange();
     navigate("/student-login");
   };
 

@@ -8,7 +8,60 @@ export type ExamTrackId =
   | "state_ae_je"
   | "isro_barc_psu"
   | "campus_placement"
-  | "aptitude";
+  | "aptitude"
+  | (string & {});
+
+export type OfficialPyqArchive = {
+  id: string;
+  exam: string;
+  years: string;
+  organizer: string;
+  coverage: string;
+  officialUrl: string;
+};
+
+export const OFFICIAL_PYQ_ARCHIVES: OfficialPyqArchive[] = [
+  {
+    id: "pyq_gate_2026",
+    exam: "GATE 2026 Master Papers & Final Answer Keys",
+    years: "2026 (All 30 Subjects)",
+    organizer: "IIT Guwahati",
+    coverage: "Official branch-wise Master PDFs & official final answer keys",
+    officialUrl: "https://gate2026.iitg.ac.in/",
+  },
+  {
+    id: "pyq_gate_2025",
+    exam: "GATE 2025 Master Papers & Answer Keys",
+    years: "2025 (CE, ME, CS, DA, EE, EC)",
+    organizer: "IIT Roorkee",
+    coverage: "Shift-wise official Master PDFs & final answer keys",
+    officialUrl: "https://gate2025.iitr.ac.in/",
+  },
+  {
+    id: "pyq_gate_archive",
+    exam: "GATE 2021–2026 Previous Papers Archive",
+    years: "2021 – 2026 Archive",
+    organizer: "IIT Madras (GATE 2027 Portal)",
+    coverage: "Official repository mapping prior GATE cycles & mock links",
+    officialUrl: "https://gate2027.iitm.ac.in/",
+  },
+  {
+    id: "pyq_upsc_ese",
+    exam: "UPSC Engineering Services (ESE / IES) Papers",
+    years: "Prelims & Mains Archive",
+    organizer: "Union Public Service Commission",
+    coverage: "Paper I (GS & Aptitude) + CE / ME / EE / E&T Conventional & Objective PDFs",
+    officialUrl: "https://www.upsc.gov.in/examinations/previous-question-papers",
+  },
+  {
+    id: "pyq_isro_barc",
+    exam: "ISRO ICRB & BARC OCES Official Notices",
+    years: "Recruitment Archives",
+    organizer: "ISRO / DAE BARC",
+    coverage: "Official exam notifications, syllabi & candidate sample notices",
+    officialUrl: "https://www.isro.gov.in/Careers.html",
+  },
+];
 
 export type ExamHeadCategory =
   | "GATE (National Level)"
@@ -2020,20 +2073,8 @@ function shuffleQuestions<T>(array: T[]): T[] {
   return copy;
 }
 
-/**
- * Returns a randomized test paper for CBT Simulator.
- * Shuffles the question pool AND shuffles option choices dynamically while preserving
- * MCQ, MSQ (multiple-select indices), and NAT (numeric range) grading integrity.
- */
-export function getRandomCbtQuestions(trackId: string, count: number = 15): ExamQuestion[] {
-  let pool = EXAM_QUESTIONS.filter((q) => {
-    if (trackId && trackId !== "all" && q.trackId !== trackId) return false;
-    return true;
-  });
-  if (pool.length === 0) {
-    pool = [...EXAM_QUESTIONS];
-  }
-
+export function buildRandomizedPaper(poolInput: ExamQuestion[], count: number = 15): ExamQuestion[] {
+  const pool = poolInput.length > 0 ? poolInput : [...EXAM_QUESTIONS];
   const shuffledPool = shuffleQuestions(pool);
   const selected = shuffledPool.slice(0, Math.min(count, shuffledPool.length));
 

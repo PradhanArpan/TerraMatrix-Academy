@@ -28,7 +28,7 @@
 | `/accessibility` | WCAG 2.2 AA Accessibility Statement | Public | No |
 | `/refund` | Subscription & Cancellation Terms | Public | No |
 
-## 2. External Webhooks & API Endpoints (6)
+## 2. External Webhooks & API Endpoints (7)
 
 | Endpoint | Type | External Consumer | Never-Delete Protected |
 | :--- | :--- | :--- | :---: |
@@ -36,5 +36,6 @@
 | `/functions/v1/stripe-webhook` | Webhook Listener | Stripe Billing Infrastructure | **YES** |
 | `/functions/v1/compliance-alerts-cron` | Scheduled Cron | Supabase Scheduled Invocations | **YES** |
 | `/functions/v1/crawl-opportunities` | Edge Function / Cron Webhook | n8n Daily Crawler & Admin Studio | **YES** |
+| `/functions/v1/ingest-exam-paper` | Edge Function / Batch Ingestor | n8n PYQ Ingestor & Admin Studio | **YES** |
 | `/functions/v1/create-portal-session` | REST API | Frontend Student Billing Settings | No |
 | `/functions/v1/dmca-takedown-intake` | REST API | Public DMCA Submission Form | No |

@@ -16,6 +16,14 @@ import {
   type EngineeringBranch,
   type OpportunityItem,
 } from "./knowledgeHubData";
+import {
+  EXAM_QUESTIONS,
+  buildRandomizedPaper,
+  loadExamTracks,
+  type ExamHeadCategory,
+  type ExamQuestion,
+  type ExamTrack,
+} from "./examBankData";
 
 export const ADMIN_SESSION_KEY = "terramatrix_admin_token";
 const ADMIN_MODE_KEY = "terramatrix_admin_mode";
@@ -111,26 +119,36 @@ function cacheAdminBootstrap(data: AdminBootstrapData): void {
   }
 }
 
+export function notifySessionChange(): void {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("terramatrix-session-change"));
+  }
+}
+
 export function getAdminToken(): string {
-  return sessionStorage.getItem(ADMIN_SESSION_KEY) || "";
+  return sessionStorage.getItem(ADMIN_SESSION_KEY) || localStorage.getItem(ADMIN_SESSION_KEY) || "";
 }
 
 export function getAdminSessionMode(): "cloud" | "local" {
-  return sessionStorage.getItem(ADMIN_MODE_KEY) === "cloud" ? "cloud" : "local";
+  const mode = sessionStorage.getItem(ADMIN_MODE_KEY) || localStorage.getItem(ADMIN_MODE_KEY);
+  return mode === "cloud" ? "cloud" : "local";
 }
 
-function getAdminSessionEmail(): string {
-  return sessionStorage.getItem(ADMIN_EMAIL_KEY) || "";
+export function getAdminSessionEmail(): string {
+  return sessionStorage.getItem(ADMIN_EMAIL_KEY) || localStorage.getItem(ADMIN_EMAIL_KEY) || "";
 }
 
 export function clearAdminSession(): void {
-  sessionStorage.removeItem(ADMIN_SESSION_KEY);
-  sessionStorage.removeItem(ADMIN_MODE_KEY);
-  sessionStorage.removeItem(ADMIN_EMAIL_KEY);
-  sessionStorage.removeItem("terramatrix_admin_login");
+  [sessionStorage, localStorage].forEach((store) => {
+    store.removeItem(ADMIN_SESSION_KEY);
+    store.removeItem(ADMIN_MODE_KEY);
+    store.removeItem(ADMIN_EMAIL_KEY);
+    store.removeItem("terramatrix_admin_login");
+  });
   if (supabase) {
     void supabase.auth.signOut().catch(() => {});
   }
+  notifySessionChange();
 }
 
 export async function createAdminSession(
@@ -164,10 +182,13 @@ export async function createAdminSession(
     const expiresAt = data.session?.expires_at
       ? new Date(data.session.expires_at * 1000).toISOString()
       : new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-    sessionStorage.setItem(ADMIN_SESSION_KEY, token);
-    sessionStorage.setItem(ADMIN_MODE_KEY, "cloud");
-    sessionStorage.setItem(ADMIN_EMAIL_KEY, trimmedEmail);
-    sessionStorage.setItem("terramatrix_admin_login", "yes");
+    [sessionStorage, localStorage].forEach((store) => {
+      store.setItem(ADMIN_SESSION_KEY, token);
+      store.setItem(ADMIN_MODE_KEY, "cloud");
+      store.setItem(ADMIN_EMAIL_KEY, trimmedEmail);
+      store.setItem("terramatrix_admin_login", "yes");
+    });
+    notifySessionChange();
     return { token, expiresAt, mode: "cloud" };
   }
 
@@ -183,10 +204,13 @@ export async function createAdminSession(
 
   const token = `tm_admin_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-  sessionStorage.setItem(ADMIN_SESSION_KEY, token);
-  sessionStorage.setItem(ADMIN_MODE_KEY, "local");
-  sessionStorage.setItem(ADMIN_EMAIL_KEY, trimmedEmail || "local-preview");
-  sessionStorage.setItem("terramatrix_admin_login", "yes");
+  [sessionStorage, localStorage].forEach((store) => {
+    store.setItem(ADMIN_SESSION_KEY, token);
+    store.setItem(ADMIN_MODE_KEY, "local");
+    store.setItem(ADMIN_EMAIL_KEY, trimmedEmail || "local-preview");
+    store.setItem("terramatrix_admin_login", "yes");
+  });
+  notifySessionChange();
   return { token, expiresAt, mode: "local" };
 }
 
@@ -1150,4 +1174,108 @@ export async function invokeOpportunityCrawlerEdge(): Promise<{
   } catch (err) {
     return { live: false, logs: [`Edge crawler unreachable: ${err instanceof Error ? err.message : "Network error"}`] };
   }
+}
+
+export async function fetchPublicExamPapers(): Promise<{ tracks: ExamTrack[]; questions: ExamQuestion[] }> {
+  const fallbackTracks = loadExamTracks();
+  if (!isSupabaseConfigured() || !supabase) {
+    return { tracks: fallbackTracks, questions: EXAM_QUESTIONS };
+  }
+
+  try {
+    const [papersRes, questionsRes] = await Promise.all([
+      supabase
+        .from("exam_papers")
+        .select("*")
+        .eq("is_published", true)
+        .order("exam_year", { ascending: false, nullsFirst: false }),
+      supabase
+        .from("exam_questions")
+        .select("*")
+        .order("question_number", { ascending: true }),
+    ]);
+
+    if (papersRes.error || questionsRes.error || !Array.isArray(papersRes.data) || papersRes.data.length === 0) {
+      return { tracks: fallbackTracks, questions: EXAM_QUESTIONS };
+    }
+
+    const paperById = new Map<string, Record<string, unknown>>();
+    papersRes.data.forEach((p) => paperById.set(String(p.id), p as Record<string, unknown>));
+
+    const remoteQuestions: ExamQuestion[] = (questionsRes.data || [])
+      .filter((q) => paperById.has(String(q.paper_id)))
+      .map((q) => {
+        const paper = paperById.get(String(q.paper_id))!;
+        const paperCode = String(paper.paper_code || q.track_code || paper.id);
+        const rawOptions = Array.isArray(q.options_json) ? q.options_json.map(String) : [];
+        const rawCorrectIndices = Array.isArray(q.correct_indices) ? q.correct_indices.map(Number) : undefined;
+        return {
+          id: `sb_${String(q.id)}`,
+          trackId: paperCode,
+          trackName: String(paper.paper_title || "Examination Paper"),
+          topic: String(q.topic || paper.subject_name || "General"),
+          subtopic: q.subtopic ? String(q.subtopic) : undefined,
+          questionType: (q.question_type as ExamQuestion["questionType"]) || "MCQ",
+          question: String(q.question_md || ""),
+          options: rawOptions,
+          correctIndex: Number(q.correct_index || 0),
+          correctIndices: rawCorrectIndices,
+          natRange:
+            typeof q.nat_min === "number" && typeof q.nat_max === "number"
+              ? [Number(q.nat_min), Number(q.nat_max)]
+              : undefined,
+          natUnit: q.nat_unit ? String(q.nat_unit) : undefined,
+          explanation: String(q.explanation_md || ""),
+          source: String(q.source_citation || `${paper.exam_family} ${paper.exam_year || ""}`).trim(),
+          year: typeof q.exam_year === "number" ? q.exam_year : undefined,
+          difficulty: (q.difficulty as ExamQuestion["difficulty"]) || "Intermediate",
+          formulaOrSnippet: q.formula_latex ? String(q.formula_latex) : undefined,
+          isSample: q.is_sample !== false,
+        };
+      });
+
+    const remoteTracks: ExamTrack[] = papersRes.data
+      .map((p) => {
+        const paperCode = String(p.paper_code || p.id);
+        const qs = remoteQuestions.filter((q) => q.trackId === paperCode);
+        const topics = Array.from(new Set(qs.map((q) => q.topic))).slice(0, 5);
+        const family = String(p.exam_family || "GATE");
+        const headCategory: ExamHeadCategory = /ese|upsc/i.test(family)
+          ? "UPSC ESE / IES"
+          : /ssc|ae|je/i.test(family)
+          ? "State AE / JE & SSC"
+          : /isro|barc|psu/i.test(family)
+          ? "Research & PSUs (ISRO/BARC)"
+          : /aptitude/i.test(family)
+          ? "Engineering Aptitude"
+          : "GATE (National Level)";
+        return {
+          id: paperCode,
+          name: String(p.paper_title || "Examination Paper"),
+          category: "Engineering" as const,
+          headCategory,
+          discipline: (p.discipline as ExamTrack["discipline"]) || "All Engineering",
+          headline: `${family}${p.exam_year ? ` ${p.exam_year}` : ""}${p.shift_set ? ` · ${p.shift_set}` : ""}`,
+          description: `Official/verified full examination paper set for ${String(p.subject_name || family)} (${qs.length} questions).`,
+          badge: `${family} · ${qs.length} Qs`,
+          totalQuestions: qs.length,
+          sampleQuestionsCount: qs.filter((q) => q.isSample).length,
+          durationMinutes: Number(p.duration_minutes || 60),
+          topics: topics.length > 0 ? topics : [String(p.subject_name || "Core Subjects")],
+        };
+      })
+      .filter((t) => t.totalQuestions > 0);
+
+    const existingIds = new Set(fallbackTracks.map((t) => t.id));
+    const mergedTracks = [...remoteTracks.filter((t) => !existingIds.has(t.id)), ...fallbackTracks];
+    const mergedQuestions = [...remoteQuestions, ...EXAM_QUESTIONS];
+    return { tracks: mergedTracks, questions: mergedQuestions };
+  } catch {
+    return { tracks: fallbackTracks, questions: EXAM_QUESTIONS };
+  }
+}
+
+export function buildExamPaperQuestions(allQuestions: ExamQuestion[], trackId: string, count: number): ExamQuestion[] {
+  const pool = allQuestions.filter((q) => trackId === "all" || q.trackId === trackId);
+  return buildRandomizedPaper(pool, count);
 }

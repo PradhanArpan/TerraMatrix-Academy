@@ -33,6 +33,7 @@ const externalEndpoints = [
   { endpoint: "/functions/v1/stripe-webhook", type: "Webhook Listener", externalConsumer: "Stripe Billing Infrastructure", neverDelete: true },
   { endpoint: "/functions/v1/compliance-alerts-cron", type: "Scheduled Cron", externalConsumer: "Supabase Scheduled Invocations", neverDelete: true },
   { endpoint: "/functions/v1/crawl-opportunities", type: "Edge Function / Cron Webhook", externalConsumer: "n8n Daily Crawler & Admin Studio", neverDelete: true },
+  { endpoint: "/functions/v1/ingest-exam-paper", type: "Edge Function / Batch Ingestor", externalConsumer: "n8n PYQ Ingestor & Admin Studio", neverDelete: true },
   { endpoint: "/functions/v1/create-portal-session", type: "REST API", externalConsumer: "Frontend Student Billing Settings", neverDelete: false },
   { endpoint: "/functions/v1/dmca-takedown-intake", type: "REST API", externalConsumer: "Public DMCA Submission Form", neverDelete: false },
 ];

@@ -47,6 +47,9 @@ create table if not exists public.exam_questions (
 create index if not exists idx_exam_papers_family_year
   on public.exam_papers (is_published, exam_family, exam_year desc);
 
+create unique index if not exists idx_exam_questions_paper_num
+  on public.exam_questions (paper_id, question_number);
+
 create index if not exists idx_exam_questions_paper_order
   on public.exam_questions (paper_id, question_number asc);
 

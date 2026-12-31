@@ -37,6 +37,7 @@ import {
 import logo from "../assets/terramatrix-logo.png";
 import heroImage from "../assets/hero-dam.jpg";
 import { Badge, EmptyState } from "../components/Ui";
+import { notifySessionChange } from "../lib/appsScriptApi";
 import { deriveShortTitle, formatDate, loadCourses, normalizePublicAssetPath, type Course } from "../lib/catalogData";
 import { STATISTICS_MOOC_CURRICULUM } from "../lib/moocCurriculum";
 
@@ -533,6 +534,7 @@ export default function CourseClassroom() {
   const logout = () => {
     localStorage.removeItem("terramatrix_student_login");
     sessionStorage.removeItem("terramatrix_student_login");
+    notifySessionChange();
     navigate("/student-login");
   };
 

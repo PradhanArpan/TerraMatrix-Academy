@@ -306,9 +306,16 @@
 }
 
 .tm3-app--compact .tm3-header-actions .tm3-nav-dropdown,
-.tm3-app--compact .tm3-header-actions .tm3-header-portal-btn,
 .tm3-app--compact .tm3-header-actions .tm3-search-link {
   display: none !important;
+}
+
+.tm3-app--compact .tm3-header-actions .tm3-header-portal-btn {
+  padding: 6px 12px;
+  min-height: 36px;
+  font-size: 12px;
+  gap: 6px;
+  white-space: nowrap;
 }
 
 .tm3-app--compact .tm3-shell,

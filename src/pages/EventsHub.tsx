@@ -13,7 +13,6 @@ import EventCatalogue from "../components/EventCatalogue";
 import { Badge, EmptyState, Metric, PageIntro } from "../components/Ui";
 import { fetchPublicOpportunities } from "../lib/appsScriptApi";
 import {
-  DISCIPLINE_TRACKS,
   getDeadlineUrgency,
   loadOpportunities,
   sortOpportunitiesByUrgency,
@@ -23,6 +22,14 @@ import { loadEvents } from "../lib/catalogData";
 
 type EventsTab = "opportunities" | "webinars" | "workshops";
 
+const CORE_OPPORTUNITY_TYPES = [
+  "Research Fellowship",
+  "Industrial Internship",
+  "Hackathon & Competition",
+  "University / College Event",
+  "Scholarship",
+] as const;
+
 export default function EventsHub({
   initialTab = "opportunities",
 }: {
@@ -30,7 +37,6 @@ export default function EventsHub({
 }) {
   const [activeTab, setActiveTab] = useState<EventsTab>(initialTab);
   const [opportunities, setOpportunities] = useState<OpportunityItem[]>(() => loadOpportunities());
-  const [selectedBranch, setSelectedBranch] = useState<string>("All");
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [webinarCount, setWebinarCount] = useState(0);
@@ -49,23 +55,25 @@ export default function EventsHub({
   }, []);
 
   const opportunityCategories = useMemo(
-    () => ["All", ...Array.from(new Set(opportunities.map((o) => o.type)))],
+    () => [
+      "All",
+      ...Array.from(new Set([...CORE_OPPORTUNITY_TYPES, ...opportunities.map((o) => o.type)])),
+    ],
     [opportunities]
   );
 
   const filteredOpportunities = useMemo(() => {
     const filtered = opportunities.filter((o) => {
-      const matchBranch = selectedBranch === "All" || o.branch === selectedBranch;
       const matchCat = selectedCategory === "All" || o.type === selectedCategory;
       const matchQ =
         !searchQuery.trim() ||
         `${o.title} ${o.organization} ${o.specialization} ${o.location} ${o.type}`
           .toLowerCase()
           .includes(searchQuery.toLowerCase());
-      return matchBranch && matchCat && matchQ;
+      return matchCat && matchQ;
     });
     return sortOpportunitiesByUrgency(filtered);
-  }, [opportunities, selectedBranch, selectedCategory, searchQuery]);
+  }, [opportunities, selectedCategory, searchQuery]);
 
   return (
     <main>
@@ -129,48 +137,7 @@ export default function EventsHub({
 
       {activeTab === "opportunities" && (
         <section className="tm3-shell" style={{ marginBottom: 60 }}>
-          <div style={{ display: "grid", gap: 10, marginBottom: 18 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-                <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "var(--tm3-text-soft)", marginRight: 4 }}>
-                  Discipline:
-                </span>
-                <button
-                  type="button"
-                  className={`tm3-button ${selectedBranch === "All" ? "tm3-button--dark" : "tm3-button--ghost"}`}
-                  onClick={() => setSelectedBranch("All")}
-                  style={{ fontSize: "0.76rem", padding: "4px 10px", minHeight: 28 }}
-                >
-                  All Disciplines
-                </button>
-                {DISCIPLINE_TRACKS.map((track) => (
-                  <button
-                    key={track.branch}
-                    type="button"
-                    className={`tm3-button ${selectedBranch === track.branch ? "tm3-button--dark" : "tm3-button--ghost"}`}
-                    onClick={() => setSelectedBranch(track.branch)}
-                    style={{ fontSize: "0.76rem", padding: "4px 10px", minHeight: 28 }}
-                  >
-                    {track.label.split("&")[0].trim()}
-                  </button>
-                ))}
-              </div>
-
-              <div style={{ minWidth: 250 }}>
-                <div style={{ position: "relative" }}>
-                  <Search size={14} style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: "var(--tm3-text-soft)" }} />
-                  <input
-                    type="text"
-                    aria-label="Search fellowships and internships"
-                    placeholder="Search title, institute, focus..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    style={{ paddingLeft: 30, height: 34, fontSize: "0.8rem", width: "100%", borderRadius: 8 }}
-                  />
-                </div>
-              </div>
-            </div>
-
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
               <span style={{ fontSize: "0.76rem", fontWeight: 700, color: "var(--tm3-text-soft)", marginRight: 4 }}>
                 Type:
@@ -187,15 +154,25 @@ export default function EventsHub({
                 </button>
               ))}
             </div>
-          </div>
 
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, flexWrap: "wrap", gap: 8 }}>
-            <h2 style={{ margin: 0, fontSize: "1.08rem", fontWeight: 800, color: "var(--tm3-ink)" }}>
-              Verified Opportunities Noticeboard
-            </h2>
-            <span style={{ fontSize: "0.76rem", color: "var(--tm3-text-soft)" }}>
-              {filteredOpportunities.length} listings · nearest active deadline first
-            </span>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+              <span style={{ fontSize: "0.76rem", color: "var(--tm3-text-soft)", fontWeight: 600 }}>
+                {filteredOpportunities.length} listings
+              </span>
+              <div style={{ minWidth: 250 }}>
+                <div style={{ position: "relative" }}>
+                  <Search size={14} style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: "var(--tm3-text-soft)" }} />
+                  <input
+                    type="text"
+                    aria-label="Search fellowships and internships"
+                    placeholder="Search title, institute, focus..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    style={{ paddingLeft: 30, height: 34, fontSize: "0.8rem", width: "100%", borderRadius: 8 }}
+                  />
+                </div>
+              </div>
+            </div>
           </div>
 
           <div className="tm3-opp-list">

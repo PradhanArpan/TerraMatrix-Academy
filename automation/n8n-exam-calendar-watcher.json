@@ -1,0 +1,68 @@
+{
+  "name": "TerraMatrix Academy — Exam Portal & Calendar Watcher",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 7 * * *"
+            }
+          ]
+        }
+      },
+      "id": "schedule-exam-calendars",
+      "name": "Daily 7AM IST Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 260]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://dhmbdtogiftzijdhxsnl.supabase.co/functions/v1/crawl-opportunities",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-cron-secret",
+              "value": "={{ $env.TERRAMATRIX_CRON_SECRET }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"mode\": \"calendars\"\n}",
+        "options": {
+          "timeout": 45000
+        }
+      },
+      "id": "check-exam-portals",
+      "name": "Verify Official Exam Portals (GATE/UPSC/SSC/ISRO/BARC)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [490, 260]
+    }
+  ],
+  "connections": {
+    "Daily 7AM IST Trigger": {
+      "main": [
+        [
+          {
+            "node": "Verify Official Exam Portals (GATE/UPSC/SSC/ISRO/BARC)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "Asia/Kolkata"
+  }
+}

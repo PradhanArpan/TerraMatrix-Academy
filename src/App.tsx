@@ -42,7 +42,7 @@ import GrievancePortal from "./pages/GrievancePortal";
 import NotFound from "./pages/NotFound";
 import ConsentBanner from "./components/ConsentBanner";
 import logo from "./assets/terramatrix-logo.png";
-import { cachePublicBootstrap, hasAppsScriptRuntime, loadPublicBootstrap } from "./lib/appsScriptApi";
+import { cachePublicBootstrap, clearAdminSession, getAdminSessionEmail, getAdminSessionMode, getAdminToken, hasAppsScriptRuntime, loadPublicBootstrap, notifySessionChange } from "./lib/appsScriptApi";
 import "./styles/design-system.css";
 import "./styles/mobile.css";
 
@@ -90,6 +90,7 @@ function AppRoutes() {
   const loginRef = useRef<HTMLDivElement | null>(null);
   const [studentSession, setStudentSession] = useState<{ email: string; name?: string } | null>(null);
   const [instructorSession, setInstructorSession] = useState<{ name: string } | null>(null);
+  const [adminSession, setAdminSession] = useState<{ email: string; mode: "cloud" | "local" } | null>(null);
 
   useEffect(() => {
     const checkSession = () => {
@@ -116,12 +117,42 @@ function AppRoutes() {
       } catch {
         setInstructorSession(null);
       }
+
+      const adminToken = getAdminToken();
+      if (adminToken) {
+        setAdminSession({
+          email: getAdminSessionEmail() || "Administrator",
+          mode: getAdminSessionMode(),
+        });
+      } else {
+        setAdminSession(null);
+      }
     };
 
     checkSession();
     window.addEventListener("storage", checkSession);
-    return () => window.removeEventListener("storage", checkSession);
+    window.addEventListener("terramatrix-session-change", checkSession);
+    return () => {
+      window.removeEventListener("storage", checkSession);
+      window.removeEventListener("terramatrix-session-change", checkSession);
+    };
   }, [location.pathname]);
+
+  const signOutCurrentRole = () => {
+    if (adminSession) {
+      clearAdminSession();
+    }
+    if (instructorSession) {
+      localStorage.removeItem("terramatrix_instructor_login");
+      sessionStorage.removeItem("terramatrix_instructor_login");
+    }
+    if (studentSession) {
+      localStorage.removeItem("terramatrix_student_login");
+      sessionStorage.removeItem("terramatrix_student_login");
+    }
+    notifySessionChange();
+    closeMenus();
+  };
 
   const closeMenus = () => {
     setLoginOpen(false);
@@ -250,7 +281,12 @@ function AppRoutes() {
               </div>
 
               <div className="tm3-header-actions">
-                {studentSession ? (
+                {adminSession ? (
+                  <Link to="/admin" className="tm3-header-portal-btn" title={`Signed in as Admin (${adminSession.email})`}>
+                    <BookOpen size={16} aria-hidden="true" />
+                    <span>Admin Studio</span>
+                  </Link>
+                ) : studentSession ? (
                   <Link to="/student-portal" className="tm3-header-portal-btn" title={`Signed in as ${studentSession.email}`}>
                     <GraduationCap size={16} aria-hidden="true" />
                     <span>My Learning</span>
@@ -314,7 +350,41 @@ function AppRoutes() {
 
                 <div className="tm3-mobile-drawer__body">
                   {/* Account / Session status */}
-                  {studentSession ? (
+                  {adminSession ? (
+                    <div className="tm3-mobile-drawer__session">
+                      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
+                        <div style={{ width: 36, height: 36, borderRadius: "50%", background: "var(--tm3-green-100)", display: "grid", placeItems: "center", color: "var(--tm3-green-800)" }}>
+                          <BookOpen size={20} />
+                        </div>
+                        <div>
+                          <strong style={{ fontSize: "0.9rem", display: "block", color: "var(--tm3-ink)" }}>
+                            Administrator
+                          </strong>
+                          <small style={{ fontSize: "0.75rem", color: "var(--tm3-text-soft)" }}>
+                            {adminSession.email} ({adminSession.mode === "cloud" ? "Cloud" : "Local"})
+                          </small>
+                        </div>
+                      </div>
+                      <div style={{ display: "grid", gap: 8 }}>
+                        <Link
+                          to="/admin"
+                          className="tm3-button tm3-button--dark"
+                          style={{ width: "100%", minHeight: 40, fontSize: "0.85rem" }}
+                          onClick={closeMenus}
+                        >
+                          <BookOpen size={16} /> Open Admin Studio
+                        </Link>
+                        <button
+                          type="button"
+                          className="tm3-button tm3-button--outline"
+                          style={{ width: "100%", minHeight: 36, fontSize: "0.8rem" }}
+                          onClick={signOutCurrentRole}
+                        >
+                          Sign out
+                        </button>
+                      </div>
+                    </div>
+                  ) : studentSession ? (
                     <div className="tm3-mobile-drawer__session">
                       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
                         <div style={{ width: 36, height: 36, borderRadius: "50%", background: "var(--tm3-green-100)", display: "grid", placeItems: "center", color: "var(--tm3-green-800)" }}>
@@ -329,14 +399,24 @@ function AppRoutes() {
                           </small>
                         </div>
                       </div>
-                      <Link
-                        to="/student-portal"
-                        className="tm3-button tm3-button--dark"
-                        style={{ width: "100%", minHeight: 40, fontSize: "0.85rem" }}
-                        onClick={closeMenus}
-                      >
-                        <GraduationCap size={16} /> Open Student Portal
-                      </Link>
+                      <div style={{ display: "grid", gap: 8 }}>
+                        <Link
+                          to="/student-portal"
+                          className="tm3-button tm3-button--dark"
+                          style={{ width: "100%", minHeight: 40, fontSize: "0.85rem" }}
+                          onClick={closeMenus}
+                        >
+                          <GraduationCap size={16} /> Open Student Portal
+                        </Link>
+                        <button
+                          type="button"
+                          className="tm3-button tm3-button--outline"
+                          style={{ width: "100%", minHeight: 36, fontSize: "0.8rem" }}
+                          onClick={signOutCurrentRole}
+                        >
+                          Sign out
+                        </button>
+                      </div>
                     </div>
                   ) : instructorSession ? (
                     <div className="tm3-mobile-drawer__session">
@@ -353,14 +433,24 @@ function AppRoutes() {
                           </small>
                         </div>
                       </div>
-                      <Link
-                        to="/instructor-portal"
-                        className="tm3-button tm3-button--dark"
-                        style={{ width: "100%", minHeight: 40, fontSize: "0.85rem" }}
-                        onClick={closeMenus}
-                      >
-                        <UserRound size={16} /> Open Instructor Hub
-                      </Link>
+                      <div style={{ display: "grid", gap: 8 }}>
+                        <Link
+                          to="/instructor-portal"
+                          className="tm3-button tm3-button--dark"
+                          style={{ width: "100%", minHeight: 40, fontSize: "0.85rem" }}
+                          onClick={closeMenus}
+                        >
+                          <UserRound size={16} /> Open Instructor Hub
+                        </Link>
+                        <button
+                          type="button"
+                          className="tm3-button tm3-button--outline"
+                          style={{ width: "100%", minHeight: 36, fontSize: "0.8rem" }}
+                          onClick={signOutCurrentRole}
+                        >
+                          Sign out
+                        </button>
+                      </div>
                     </div>
                   ) : (
                     <div className="tm3-mobile-drawer__auth">

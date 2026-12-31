@@ -34,6 +34,7 @@ import {
 import logo from "../assets/terramatrix-logo.png";
 import heroImage from "../assets/hero-dam.jpg";
 import { Badge, ConfirmModal, EmptyState } from "../components/Ui";
+import { notifySessionChange } from "../lib/appsScriptApi";
 import { useModalAccessibility } from "../lib/useModalAccessibility";
 import { deriveShortTitle, formatDate, loadCourses, loadInstructors, normalizePublicAssetPath, type Course, type Instructor } from "../lib/catalogData";
 import {
@@ -214,7 +215,7 @@ export default function InstructorPortal() {
     const next = [...schedules, entry]; setSchedules(next); saveArray("terramatrix_class_schedules", next); setNewSchedule({ date: "", time: "", note: "" }); setScheduleOpen(false); setNotice("Class added to the learner and instructor schedules.");
   };
 
-  const logout = () => { localStorage.removeItem("terramatrix_instructor_login"); sessionStorage.removeItem("terramatrix_instructor_login"); navigate("/instructor-login"); };
+  const logout = () => { localStorage.removeItem("terramatrix_instructor_login"); sessionStorage.removeItem("terramatrix_instructor_login"); notifySessionChange(); navigate("/instructor-login"); };
 
   const workspaceTitle = selectedCourse ? deriveShortTitle(selectedCourse) : view === "calendar" ? "Teaching calendar" : "Instructor overview";
 

@@ -1,0 +1,59 @@
+{
+  "name": "TerraMatrix Academy — PYQ Question Paper Batch Ingestor",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-pyq-trigger",
+      "name": "Manual / Batch Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [220, 260]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://dhmbdtogiftzijdhxsnl.supabase.co/functions/v1/ingest-exam-paper",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-cron-secret",
+              "value": "={{ $env.TERRAMATRIX_CRON_SECRET }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  \"paperCode\": $json.paperCode || \"gate_ce_2026_s1\",\n  \"paperTitle\": $json.paperTitle || \"GATE 2026 Civil Engineering (CE) Shift 1\",\n  \"examFamily\": $json.examFamily || \"GATE\",\n  \"discipline\": $json.discipline || \"Civil & Infrastructure\",\n  \"subjectName\": $json.subjectName || \"Civil Engineering\",\n  \"examYear\": $json.examYear || 2026,\n  \"shiftSet\": $json.shiftSet || \"Set 1\",\n  \"durationMinutes\": $json.durationMinutes || 180,\n  \"totalMarks\": $json.totalMarks || 100,\n  \"isPublished\": false,\n  \"questions\": $json.questions || []\n} }}",
+        "options": {
+          "timeout": 45000
+        }
+      },
+      "id": "post-exam-ingest",
+      "name": "Ingest Paper & Questions to Supabase",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 260]
+    }
+  ],
+  "connections": {
+    "Manual / Batch Trigger": {
+      "main": [
+        [
+          {
+            "node": "Ingest Paper & Questions to Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "Asia/Kolkata"
+  }
+}

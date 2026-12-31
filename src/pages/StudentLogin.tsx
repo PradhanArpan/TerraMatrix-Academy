@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight, GraduationCap, Mail, Phone } from "lucide-react";
 import logo from "../assets/terramatrix-logo.png";
-import { verifyStudentCredentials } from "../lib/appsScriptApi";
+import { notifySessionChange, verifyStudentCredentials } from "../lib/appsScriptApi";
 
 type EnrollmentStatus = "Enrolled" | "Course Completed" | "Certificate Issued";
 type Enrollment = { id: number; courseId: number; courseTitle: string; name: string; email: string; phone: string; organisation: string; enrolledAt: string; status: EnrollmentStatus };
@@ -47,6 +47,7 @@ export default function StudentLogin() {
         const loginData = JSON.stringify({ email: cleanEmail, phone: cleanPhone });
         localStorage.setItem("terramatrix_student_login", loginData);
         sessionStorage.setItem("terramatrix_student_login", loginData);
+        notifySessionChange();
         navigate("/student-portal");
         return;
       }
@@ -57,6 +58,7 @@ export default function StudentLogin() {
       const loginData = JSON.stringify({ email: cleanEmail, phone: cleanPhone });
       localStorage.setItem("terramatrix_student_login", loginData);
       sessionStorage.setItem("terramatrix_student_login", loginData);
+      notifySessionChange();
       navigate("/student-portal");
     } finally {
       setChecking(false);

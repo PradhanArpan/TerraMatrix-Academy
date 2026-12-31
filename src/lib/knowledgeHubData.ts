@@ -36,13 +36,31 @@ export type ExamCalendarItem = {
   notificationDate: string;
   applicationWindow: string;
   examDate: string;
+  examIsoDate?: string;
+  applicationCloseIso?: string;
+  applicationClosed?: boolean;
+  expectedNextNotice?: string;
   officialUrl: string;
-  status: "Active Registration" | "Upcoming Announcement" | "Date Announced" | "Admit Card Released";
+  pastPapersUrl?: string;
+  status:
+    | "Active Registration"
+    | "Exam Upcoming"
+    | "Admit Card / City Slip"
+    | "Closed · Next Cycle Expected"
+    | "Upcoming Announcement"
+    | "Date Announced"
+    | "Admit Card Released";
   eligibility: string;
   notes: string;
 };
 
-type OpportunityType = "Research Fellowship" | "Industrial Internship" | "Hackathon & Competition" | "Exhibition";
+type OpportunityType =
+  | "Research Fellowship"
+  | "Industrial Internship"
+  | "Hackathon & Competition"
+  | "University / College Event"
+  | "Scholarship"
+  | "Exhibition";
 
 export type OpportunityItem = {
   id: string;
@@ -123,113 +141,192 @@ type AutoCalculatorItem = {
   calculate: (inputs: Record<string, number>) => { resultKey: string; resultLabel: string; value: string; unit: string; steps: string[] };
 };
 
-// Initial Seed Data for Exam Calendars
+// Initial Seed Data for Exam Calendars (Verified 2026-2027 Cycles as of 31 Dec 2026)
 const DEFAULT_EXAM_CALENDARS: ExamCalendarItem[] = [
   {
-    id: "cal_gate_2026",
-    examName: "GATE 2026 (Graduate Aptitude Test in Engineering)",
-    conductingBody: "IIT Guwahati / IISc Consortium",
-    branch: "General Engineering & Applied Sciences",
-    department: "All Engineering Branches (CE, ME, CS, EE, EC, IN, DA)",
-    notificationDate: "August 2025",
-    applicationWindow: "24 Aug 2025 – 12 Oct 2025",
-    examDate: "07 & 08 Feb, 14 & 15 Feb 2026",
-    officialUrl: "https://gate2026.iitg.ac.in",
-    status: "Date Announced",
-    eligibility: "B.E. / B.Tech / M.Sc / Professional Candidates in 3rd/4th year or graduated",
-    notes: "Mandatory qualification for M.Tech admissions across IITs/NITs and recruitment in Maharatna/Navratna PSUs.",
-  },
-  {
-    id: "cal_ese_2026",
-    examName: "UPSC ESE / IES 2026 (Engineering Services Examination)",
-    conductingBody: "Union Public Service Commission (UPSC)",
-    branch: "Civil & Infrastructure",
-    department: "Civil, Mechanical, Electrical, Electronics Engineering",
-    notificationDate: "September 2025",
-    applicationWindow: "18 Sep 2025 – 08 Oct 2025",
-    examDate: "Prelims: 15 Feb 2026 | Mains: 28 June 2026",
-    officialUrl: "https://upsc.gov.in",
-    status: "Date Announced",
-    eligibility: "Engineering Degree holders in CE, ME, EE, or E&T branches. Age 21–30 years.",
-    notes: "Direct recruitment to Group 'A' Central Engineering Services (CPWD, Indian Railways IRSE, Military Engineer Services MES, CWC).",
-  },
-  {
-    id: "cal_isro_sc_2026",
-    examName: "ISRO Scientist / Engineer 'SC' Recruitment Exam",
-    conductingBody: "ISRO Centralised Recruitment Board (ICRB)",
-    branch: "Mechanical & Aerospace",
-    department: "Mechanical, Aerospace, Civil, Computer Science, Electronics",
-    notificationDate: "November 2025",
-    applicationWindow: "10 Nov 2025 – 02 Dec 2025",
-    examDate: "March 2026 (Tentative)",
-    officialUrl: "https://www.isro.gov.in/Careers.html",
-    status: "Upcoming Announcement",
-    eligibility: "B.E./B.Tech in First Class with minimum 65% aggregate or 6.84 CGPA.",
-    notes: "Positions at VSSC Thiruvananthapuram, URSC Bengaluru, SAC Ahmedabad, and SDSC SHAR Sriharikota.",
-  },
-  {
-    id: "cal_barc_oces_2026",
-    examName: "BARC OCES / DGFS 2026 Scientific Officers",
+    id: "cal_barc_oces_2027",
+    examName: "BARC OCES / DGFS 2027 Scientific Officers",
     conductingBody: "Bhabha Atomic Research Centre (BARC)",
     branch: "General Engineering & Applied Sciences",
-    department: "Nuclear, Mechanical, Chemical, Civil, Metallurgy, Computer Science",
-    notificationDate: "December 2025",
-    applicationWindow: "01 Jan 2026 – 31 Jan 2026",
-    examDate: "04 – 06 April 2026",
-    officialUrl: "https://barcoces.in",
-    status: "Upcoming Announcement",
-    eligibility: "B.E./B.Tech with minimum 60% marks or valid GATE 2025/2026 score.",
-    notes: "Direct absorption as Scientific Officer (Group A Gazetted) in DAE research facilities.",
+    department: "Mechanical, Chemical, Civil, Electrical, Electronics, Computer Science, Physics",
+    notificationDate: "15 December 2026",
+    applicationWindow: "15 Dec 2026 – 12 Jan 2027",
+    applicationCloseIso: "2027-01-12",
+    applicationClosed: false,
+    examDate: "13 & 14 March 2027",
+    examIsoDate: "2027-03-13",
+    expectedNextNotice: "Correction Window: 22–27 Jan 2027 · GATE Score Upload: 26–31 Mar 2027",
+    officialUrl: "https://barcocesexam.in",
+    pastPapersUrl: "https://www.barc.gov.in",
+    status: "Active Registration",
+    eligibility: "B.E./B.Tech or M.Sc with minimum 60% marks, or valid GATE 2026/2027 score.",
+    notes: "Direct absorption as Group A Gazetted Scientific Officer across DAE research centres.",
   },
   {
-    id: "cal_ssc_je_2026",
-    examName: "SSC Junior Engineer (JE) Examination 2026",
+    id: "cal_ese_2027",
+    examName: "UPSC ESE / IES 2027 (Engineering Services Examination)",
+    conductingBody: "Union Public Service Commission (UPSC)",
+    branch: "Civil & Infrastructure",
+    department: "Civil, Mechanical, Electrical, Electronics & Telecom Engineering",
+    notificationDate: "16 September 2026",
+    applicationWindow: "16 Sep 2026 – 06 Oct 2026",
+    applicationClosed: true,
+    examDate: "Prelims: 31 Jan 2027 | Mains: 18 Jun 2027",
+    examIsoDate: "2027-01-31",
+    expectedNextNotice: "ESE 2028 Notification Expected: Sep 2027",
+    officialUrl: "https://upsc.gov.in",
+    pastPapersUrl: "https://www.upsc.gov.in/examinations/previous-question-papers",
+    status: "Exam Upcoming",
+    eligibility: "Engineering degree in CE, ME, EE, or E&T branches (Age 21–30 years).",
+    notes: "Prelims Paper I (9:30–11:30 AM) & Paper II (2:00–5:00 PM) scheduled for Sunday, 31 Jan 2027.",
+  },
+  {
+    id: "cal_gate_2027",
+    examName: "GATE 2027 (Graduate Aptitude Test in Engineering)",
+    conductingBody: "IIT Madras (Organizing Institute)",
+    branch: "General Engineering & Applied Sciences",
+    department: "All 30 Papers (CE, ME, CS, DA, EE, EC, IN, AE, CY, PH, MA)",
+    notificationDate: "02 September 2026",
+    applicationWindow: "02 Sep 2026 – 12 Oct 2026",
+    applicationClosed: true,
+    examDate: "06, 07, 13, 14, 20 & 21 Feb 2027",
+    examIsoDate: "2027-02-06",
+    expectedNextNotice: "City Slip: 04 Jan 2027 · Results: 19 Mar 2027 · GATE 2028 Expected: Aug 2027",
+    officialUrl: "https://gate2027.iitm.ac.in",
+    pastPapersUrl: "https://gate2026.iitg.ac.in/",
+    status: "Exam Upcoming",
+    eligibility: "B.E./B.Tech/M.Sc/Integrated degree candidates in 3rd year or higher.",
+    notes: "Mandatory qualification for M.Tech/PhD admissions at IITs/IISc/NITs and PSU recruitment.",
+  },
+  {
+    id: "cal_ssc_je_2027",
+    examName: "SSC Junior Engineer (JE) Examination (2026–27 Cycle)",
     conductingBody: "Staff Selection Commission (SSC)",
     branch: "Civil & Infrastructure",
-    department: "Civil, Mechanical, and Electrical Junior Engineering",
-    notificationDate: "March 2026",
-    applicationWindow: "28 Mar 2026 – 25 Apr 2026",
-    examDate: "Paper 1: June 2026 | Paper 2: October 2026",
+    department: "Civil, Mechanical & Electrical Engineering",
+    notificationDate: "02 September 2026 (2026 Cycle)",
+    applicationWindow: "02–23 Sep 2026 (2026 Cycle Closed)",
+    applicationClosed: true,
+    examDate: "Paper-I Held 02–06 Nov 2026 · Paper-II Awaited",
+    expectedNextNotice: "SSC JE 2027 Notification Expected: Mar–Apr 2027",
     officialUrl: "https://ssc.gov.in",
-    status: "Upcoming Announcement",
-    eligibility: "Diploma or Degree in Civil, Mechanical, or Electrical Engineering.",
-    notes: "Recruitment to CPWD, Central Water Commission, Border Roads Organisation (BRO), and MES.",
+    pastPapersUrl: "https://ssc.gov.in",
+    status: "Closed · Next Cycle Expected",
+    eligibility: "3-year Diploma or B.E./B.Tech in Civil, Mechanical, or Electrical Engineering.",
+    notes: "Recruitment to CPWD, Central Water Commission (CWC), MES, and Border Roads Organisation.",
   },
   {
-    id: "cal_state_psc_ae_2026",
-    examName: "State Engineering Services (Assistant Engineer AE) Combined Exam",
-    conductingBody: "State Public Service Commissions (Combined PWD / Irrigation / PHED)",
+    id: "cal_isro_sc_2027",
+    examName: "ISRO Scientist / Engineer 'SC' (ICRB Recruitment)",
+    conductingBody: "ISRO Centralised Recruitment Board (ICRB)",
+    branch: "Mechanical & Aerospace",
+    department: "Mechanical, Electronics, Computer Science, Civil, Electrical",
+    notificationDate: "27 August 2026 (Advt. 03/2026)",
+    applicationWindow: "27 Aug 2026 – 16 Sep 2026 (Closed)",
+    applicationClosed: true,
+    examDate: "CBT Held 29 Oct 2026 · Interviews Rolling",
+    expectedNextNotice: "Next ICRB Centralized Advt Expected: Q1–Q2 2027",
+    officialUrl: "https://www.isro.gov.in/Careers.html",
+    pastPapersUrl: "https://www.isro.gov.in/Careers.html",
+    status: "Closed · Next Cycle Expected",
+    eligibility: "First-class B.E./B.Tech with minimum 65% aggregate or 6.84 CGPA.",
+    notes: "Postings across VSSC Thiruvananthapuram, URSC Bengaluru, SAC Ahmedabad, and SDSC SHAR.",
+  },
+  {
+    id: "cal_state_psc_ae_2027",
+    examName: "State Engineering Services (Assistant Engineer AE) 2027",
+    conductingBody: "State Public Service Commissions (UPPSC / MPSC / BPSC / KPSC)",
     branch: "Civil & Infrastructure",
-    department: "Public Works, Water Resources & Environmental Engineering",
-    notificationDate: "January 2026",
-    applicationWindow: "15 Jan 2026 – 18 Feb 2026",
-    examDate: "May 2026",
+    department: "PWD, Irrigation, Water Resources & Public Health Engineering",
+    notificationDate: "Awaited for 2027 State Cycles",
+    applicationWindow: "To Be Announced by Individual State PSCs",
+    applicationClosed: false,
+    examDate: "Expected Q2–Q3 2027 (State-wise)",
+    expectedNextNotice: "State AE Notifications Expected: Jan–Mar 2027",
     officialUrl: "https://mpsc.gov.in",
     status: "Upcoming Announcement",
     eligibility: "B.E./B.Tech in Civil, Mechanical, or Electrical Engineering.",
-    notes: "Direct recruitment to Class-II Gazetted Engineering Officers in State Governments.",
+    notes: "Direct recruitment to Class-II Gazetted Assistant Engineer posts in State Departments.",
   },
 ];
 
-// Initial Seed Data for Opportunities (Internships, Fellowships, Hackathons)
+// Initial Seed Data for Opportunities (Verified Real Links & Honest Timelines)
 const DEFAULT_OPPORTUNITIES: OpportunityItem[] = [
   {
-    id: "opp_lt_bis",
-    title: "L&T Build India Scholarship (BIS) & Project Internship",
-    organization: "Larsen & Toubro Construction",
-    type: "Industrial Internship",
-    branch: "Civil & Infrastructure",
-    department: "Construction Engineering & Management",
-    specialization: "BIM Infrastructure Detailing, Smart Mega-Structures & EPC",
-    stipendOrPrize: "100% M.Tech Tuition at IIT/NIT + ₹13,400 / month Stipend + Job Offer",
-    location: "IIT Madras / IIT Delhi / NIT Trichy + L&T Project Sites",
+    id: "opp_iitm_shaastra",
+    title: "IIT Madras Shaastra 2027 – Technical Festival & Competitions",
+    organization: "Indian Institute of Technology Madras",
+    type: "University / College Event",
+    branch: "General Engineering & Applied Sciences",
+    department: "Multi-Disciplinary Engineering, AI & Design",
+    specialization: "Technical Workshops, Robotics, Computational Challenges & Research Expo",
+    stipendOrPrize: "National Prizes, Certificates & Campus Expo Access",
+    location: "IIT Madras Campus, Chennai",
     mode: "On-site",
-    deadline: "Check Official Portal for 2027 Intake",
-    applicationStatus: "Upcoming / Tentative",
-    officialUrl: "https://www.lntecc.com/scholarship-for-engineering-students/",
+    deadline: "02 – 06 January 2027",
+    deadlineIso: "2027-01-06",
+    applicationStatus: "Open",
+    officialUrl: "https://shaastra.org/",
     verified: true,
-    eligibility: "Final-year B.E. / B.Tech Civil Engineering with minimum 70% aggregate.",
-    description: "Prestigious 2-year sponsorship for M.Tech in Construction Technology & Management with permanent absorption as Executive Engineer at L&T.",
+    eligibility: "Open to university/college students and young researchers across disciplines.",
+    description: "Annual technical festival hosted at IIT Madras featuring engineering design challenges, research summits, and hands-on technical events.",
+  },
+  {
+    id: "opp_iitr_cognizance",
+    title: "IIT Roorkee Cognizance 2027 – Annual Technical Symposium",
+    organization: "Indian Institute of Technology Roorkee",
+    type: "University / College Event",
+    branch: "Civil & Infrastructure",
+    department: "Civil, Mechanical, Computing & Applied Sciences",
+    specialization: "Structural Challenges, Geospatial Analytics, AI & Sustainability Tracks",
+    stipendOrPrize: "Competition Grants, Fellowships & National Certificates",
+    location: "IIT Roorkee Campus, Uttarakhand",
+    mode: "Hybrid",
+    deadline: "12 – 14 March 2027",
+    deadlineIso: "2027-03-14",
+    applicationStatus: "Open",
+    officialUrl: "https://www.cognizance.org.in/",
+    verified: true,
+    eligibility: "Undergraduate & postgraduate university students; check event-wise deadlines on portal.",
+    description: "IIT Roorkee's annual technical festival with multi-department competitions, problem statements, and campus workshops.",
+  },
+  {
+    id: "opp_csir_intern",
+    title: "CSIR-CRRI National Student Internship & Dissertation Training",
+    organization: "Central Road Research Institute (CSIR-CRRI)",
+    type: "Research Fellowship",
+    branch: "Civil & Infrastructure",
+    department: "Transportation, Pavement & Geotechnical Systems",
+    specialization: "Highway Engineering, Soil Stabilization, Traffic Systems & GIS",
+    stipendOrPrize: "Unpaid Lab Access + Official Research Certificate (6 Weeks / 6 Months)",
+    location: "New Delhi",
+    mode: "On-site",
+    deadline: "Rolling Monthly Scrutiny (Apply Anytime)",
+    isRolling: true,
+    applicationStatus: "Open",
+    officialUrl: "https://www.crridom.gov.in/",
+    verified: true,
+    eligibility: "B.Tech (after 6th sem) / M.Tech / M.Sc students applying via official HRD portal.",
+    description: "Applications are scrutinized in the first week of each month for 6-week summer internships and 6-month postgraduate dissertations.",
+  },
+  {
+    id: "opp_aicte_nip",
+    title: "AICTE National Internship & Urban Learning Portal (TULIP)",
+    organization: "All India Council for Technical Education (AICTE)",
+    type: "Industrial Internship",
+    branch: "General Engineering & Applied Sciences",
+    department: "Multi-Disciplinary & Smart Cities",
+    specialization: "Infrastructure, Data Analytics, Urban Systems & Manufacturing",
+    stipendOrPrize: "Role-Dependent Stipend + Verified AICTE Certificate",
+    location: "Across India",
+    mode: "Hybrid",
+    deadline: "Rolling Cohort Listings (Check Portal)",
+    isRolling: true,
+    applicationStatus: "Open",
+    officialUrl: "https://internship.aicte-india.org/",
+    verified: true,
+    eligibility: "Registered Indian university and technical college students.",
+    description: "Centralized public portal hosting ongoing government, municipal, PSU, and industry internships with live company deadlines.",
   },
   {
     id: "opp_iit_surge",
@@ -237,89 +334,107 @@ const DEFAULT_OPPORTUNITIES: OpportunityItem[] = [
     organization: "Indian Institute of Technology Kanpur",
     type: "Research Fellowship",
     branch: "General Engineering & Applied Sciences",
-    department: "Interdisciplinary Research & Computational Sciences",
-    specialization: "Scientific Computing, Finite Element Mechanics & Applied Sciences",
-    stipendOrPrize: "Fellowship Support + Campus Accommodation (per cycle)",
+    department: "Interdisciplinary Research & Applied Sciences",
+    specialization: "Experimental & Computational Research Under IITK Faculty",
+    stipendOrPrize: "Fellowship Support / Institute Slots (per cycle)",
     location: "IIT Kanpur Campus, Uttar Pradesh",
     mode: "On-site",
-    deadline: "Tentatively 2nd week of May – 2nd week of July",
+    deadline: "Expected Feb 2027 · Programme: 2nd wk May – 2nd wk Jul",
     applicationStatus: "Upcoming / Tentative",
-    officialUrl: "https://www.iitk.ac.in/surge",
+    officialUrl: "https://iitk.ac.in/ooa/surge/",
     verified: true,
-    eligibility: "Undergraduates in 3rd year with strong CGPA; not open yet (check official portal before applying).",
-    description: "Intensive summer research programme under IIT Kanpur faculty mentors (tentative cycle 2nd week of May – 2nd week of July). Currently not open for submissions.",
+    eligibility: "3rd-year undergraduates with strong academic standing; await 2027 official call.",
+    description: "8-week summer research programme (tentatively 2nd week of May – 2nd week of July). Applications typically open in February.",
   },
   {
-    id: "opp_siemens_intern",
-    title: "Siemens Energy Numerical Simulation & FEA Internship",
-    organization: "Siemens Energy India Technology Center",
-    type: "Industrial Internship",
-    branch: "Mechanical & Aerospace",
-    department: "Thermal & Solid Mechanics",
-    specialization: "Computational Fluid Dynamics (CFD) & High-temperature Stress",
-    stipendOrPrize: "₹35,000 / month",
-    location: "Gurugram / Pune",
-    mode: "Hybrid",
-    deadline: "28 February 2027",
-    deadlineIso: "2027-02-28",
-    officialUrl: "https://www.siemens-energy.com/global/en/company/jobs.html",
+    id: "opp_lt_bis",
+    title: "L&T Build India Scholarship (BIS) & Project Internship",
+    organization: "Larsen & Toubro Construction",
+    type: "Scholarship",
+    branch: "Civil & Infrastructure",
+    department: "Construction Engineering & Management",
+    specialization: "BIM Infrastructure Detailing, Smart Mega-Structures & EPC",
+    stipendOrPrize: "100% M.Tech Tuition at IIT/NIT + ₹13,400 / month Stipend + Job Offer",
+    location: "IIT Madras / IIT Delhi / NIT Trichy / NIT Surathkal + L&T Sites",
+    mode: "On-site",
+    deadline: "Check Official Portal for 2027 Intake",
+    applicationStatus: "Upcoming / Tentative",
+    officialUrl: "https://www.lntecc.com/scholarship-for-engineering-students/",
     verified: true,
-    eligibility: "Pre-final and final year B.Tech/M.Tech students with proficiency in ANSYS / Python.",
-    description: "Hands-on engineering simulation on gas turbine blades, aerodynamic boundary layer dissipation, and structural fatigue life prediction.",
+    eligibility: "Final-year B.E./B.Tech Civil or Electrical Engineering candidates; verify active cycle.",
+    description: "Sponsored 2-year M.Tech in Construction Technology & Management with absorption as Executive Engineer at L&T upon completion.",
   },
   {
-    id: "opp_csir_intern",
-    title: "CSIR-CRRI National Summer Research Internship",
-    organization: "Central Road Research Institute (CSIR-CRRI)",
+    id: "opp_iitr_spark",
+    title: "IIT Roorkee SPARK Summer Research Internship",
+    organization: "Indian Institute of Technology Roorkee",
     type: "Research Fellowship",
-    branch: "Civil & Infrastructure",
-    department: "Transportation & Geotechnical Systems",
-    specialization: "Pavement Mechanics, Subsurface Soil Stabilization & GIS",
-    stipendOrPrize: "Certificate + Research Project Credits + Laboratory Access",
-    location: "New Delhi",
+    branch: "General Engineering & Applied Sciences",
+    department: "All Engineering, Science & Architecture Departments",
+    specialization: "Faculty-Mentored Summer Research",
+    stipendOrPrize: "₹2,500 / week Fellowship + Campus Hostel (per norms)",
+    location: "IIT Roorkee Campus",
     mode: "On-site",
-    deadline: "31 March 2027",
-    deadlineIso: "2027-03-31",
-    officialUrl: "https://www.crridom.gov.in/",
+    deadline: "2027 Call Expected Jan–Feb 2027",
+    applicationStatus: "Upcoming / Tentative",
+    officialUrl: "https://spark.iitr.ac.in/",
     verified: true,
-    eligibility: "B.Tech/M.Tech / M.Sc candidates with interest in highway materials, GIS and soil dynamics.",
-    description: "Work with premier transport scientists on accelerated pavement testing, satellite remote sensing for highway alignment, and geotechnical ground improvement.",
+    eligibility: "Undergraduate & integrated postgraduate students meeting CGPA cutoffs.",
+    description: "Institute-wide summer research internship programme hosted by IIT Roorkee across technical and scientific departments.",
   },
   {
-    id: "opp_asce_competition",
-    title: "ASCE National Student Infrastructure Symposium & Design Challenge",
-    organization: "American Society of Civil Engineers (ASCE India Section)",
-    type: "Hackathon & Competition",
-    branch: "Civil & Infrastructure",
-    department: "Structural & Geotechnical Design",
-    specialization: "Earthquake-Resistant Tall Buildings & Sustainable Bridge Design",
-    stipendOrPrize: "National Trophy + ₹75,000 Cash + International Convention Travel Grant",
-    location: "Hyderabad / Bengaluru",
+    id: "opp_iitm_sfp",
+    title: "IIT Madras Summer Fellowship Programme (SFP)",
+    organization: "Indian Institute of Technology Madras",
+    type: "Research Fellowship",
+    branch: "General Engineering & Applied Sciences",
+    department: "Engineering, Sciences & Management",
+    specialization: "2-Month Mentored Research Project",
+    stipendOrPrize: "₹6,000 / month Stipend (for max 2 months)",
+    location: "IIT Madras Campus, Chennai",
     mode: "On-site",
-    deadline: "15 April 2027",
-    deadlineIso: "2027-04-15",
-    officialUrl: "https://www.asce.org",
+    deadline: "2027 Call Expected Feb–Mar 2027",
+    applicationStatus: "Upcoming / Tentative",
+    officialUrl: "https://sfp.iitm.ac.in/",
     verified: true,
-    eligibility: "Student members of ASCE or registered infrastructure/earth sciences students.",
-    description: "Build physical scaled structural models tested on a shake table, presenting complete calculations, CAD drawings, and cost estimations.",
+    eligibility: "Pre-final year B.E./B.Tech/M.Sc students across recognized institutions.",
+    description: "Two-month summer research fellowship enhancing awareness and research aptitude across engineering, sciences, and humanities.",
   },
   {
     id: "opp_sih_hackathon",
-    title: "Smart India Hackathon (SIH) – Infrastructure & Clean Tech Theme",
+    title: "Smart India Hackathon (SIH) – National Innovation Challenge",
     organization: "Ministry of Education & AICTE",
     type: "Hackathon & Competition",
     branch: "General Engineering & Applied Sciences",
     department: "Smart Infrastructure, Disaster Resilience & AI",
-    specialization: "Sensor IoT, Flood Inundation AI & Renewable Energy",
-    stipendOrPrize: "₹1,00,000 Cash Prize per problem statement + Incubation Support",
-    location: "Designated Nodal Centers Across India",
+    specialization: "Hardware, Software, Climate Tech & Public Systems",
+    stipendOrPrize: "₹1,00,000 Cash Prize per Winning Problem Statement",
+    location: "Nodal Centers Across India",
     mode: "Hybrid",
-    deadline: "20 November 2027",
-    deadlineIso: "2027-11-20",
+    deadline: "SIH 2026 Closed · 2027 Expected Aug–Sep 2027",
+    applicationStatus: "Upcoming / Tentative",
     officialUrl: "https://www.sih.gov.in",
     verified: true,
-    eligibility: "College student teams of 6 members with at least 1 female team member.",
-    description: "National hackathon solving live problem statements provided by Central Ministries, State Governments, and public institutions.",
+    eligibility: "Teams of 6 college students nominated via institutional SPOCs.",
+    description: "National open-innovation hackathon addressing ministerial and industrial problem statements. SIH 2027 schedule will appear on sih.gov.in.",
+  },
+  {
+    id: "opp_iasc_srfp",
+    title: "IASc–INSA–NASI Summer Research Fellowship Programme",
+    organization: "Indian Academy of Sciences / INSA / NASI",
+    type: "Research Fellowship",
+    branch: "General Engineering & Applied Sciences",
+    department: "Engineering, Earth, Physical & Life Sciences",
+    specialization: "8-Week National Academy Research Fellowship",
+    stipendOrPrize: "Travel + Monthly Subsistence Fellowship (per Academy norms)",
+    location: "Host Research Institutes Across India",
+    mode: "On-site",
+    deadline: "2027 Cycle Closed (30 Nov 2026) · Results Mar–Apr 2027",
+    applicationStatus: "Closed",
+    officialUrl: "https://www.ias.ac.in/",
+    verified: true,
+    eligibility: "Students and teachers in science and engineering; 2028 applications open ~Sep 2027.",
+    description: "Joint summer research fellowship by India's three national science academies. 2027 applications closed 30 Nov 2026; selections release Mar–Apr 2027.",
   },
 ];
 
@@ -718,10 +833,48 @@ export const AUTO_CALCULATORS = DEFAULT_CALCULATORS;
 export type AutoCalculator = (typeof DEFAULT_CALCULATORS)[number];
 
 // Helper functions for storage and persistence
+const KH_SEED_VERSION = "v3_2027";
+
+export function getCalendarUrgency(item: ExamCalendarItem): {
+  label: string;
+  tone: "gold" | "green" | "neutral";
+} {
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+  if (item.applicationCloseIso && !item.applicationClosed) {
+    const closeDiff = Math.ceil((new Date(item.applicationCloseIso).getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+    if (closeDiff >= 0) {
+      return {
+        label: closeDiff === 0 ? "Reg Closes Today" : `Reg Closes in ${closeDiff}d`,
+        tone: closeDiff <= 15 ? "gold" : "green",
+      };
+    }
+  }
+  if (item.examIsoDate) {
+    const examDiff = Math.ceil((new Date(item.examIsoDate).getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+    if (examDiff > 0) {
+      return { label: `${examDiff}d to Exam`, tone: "green" };
+    }
+    if (examDiff === 0) return { label: "Exam Today", tone: "gold" };
+  }
+  if (item.status === "Closed · Next Cycle Expected") {
+    return { label: "Cycle Closed · Next Expected", tone: "neutral" };
+  }
+  return { label: item.status, tone: "neutral" };
+}
+
 export function loadExamCalendars(): ExamCalendarItem[] {
   try {
+    const seedVer = localStorage.getItem("terramatrix_kh_seed_ver");
     const raw = localStorage.getItem("terramatrix_exam_calendars");
-    if (raw) return JSON.parse(raw);
+    if (raw && seedVer === KH_SEED_VERSION) {
+      return JSON.parse(raw);
+    }
+    if (seedVer !== KH_SEED_VERSION) {
+      localStorage.setItem("terramatrix_exam_calendars", JSON.stringify(DEFAULT_EXAM_CALENDARS));
+      localStorage.setItem("terramatrix_opportunities", JSON.stringify(DEFAULT_OPPORTUNITIES));
+      localStorage.setItem("terramatrix_kh_seed_ver", KH_SEED_VERSION);
+    }
   } catch { /* ignore invalid JSON */ }
   return DEFAULT_EXAM_CALENDARS;
 }
@@ -777,8 +930,14 @@ export function sortOpportunitiesByUrgency(items: OpportunityItem[]): Opportunit
 
 export function loadOpportunities(): OpportunityItem[] {
   try {
+    const seedVer = localStorage.getItem("terramatrix_kh_seed_ver");
     const raw = localStorage.getItem("terramatrix_opportunities");
-    if (raw) return sortOpportunitiesByUrgency(JSON.parse(raw));
+    if (raw && seedVer === KH_SEED_VERSION) return sortOpportunitiesByUrgency(JSON.parse(raw));
+    if (seedVer !== KH_SEED_VERSION) {
+      localStorage.setItem("terramatrix_exam_calendars", JSON.stringify(DEFAULT_EXAM_CALENDARS));
+      localStorage.setItem("terramatrix_opportunities", JSON.stringify(DEFAULT_OPPORTUNITIES));
+      localStorage.setItem("terramatrix_kh_seed_ver", KH_SEED_VERSION);
+    }
   } catch { /* ignore invalid JSON */ }
   return sortOpportunitiesByUrgency(DEFAULT_OPPORTUNITIES);
 }

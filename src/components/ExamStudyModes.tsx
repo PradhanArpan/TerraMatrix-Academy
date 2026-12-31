@@ -124,14 +124,19 @@ export function QuestionResponseInput({
 
 export function FullPaperViewer({
   track,
+  questionsOverride,
   onBack,
   onLaunchTimedCbt,
 }: {
   track: ExamTrack;
+  questionsOverride?: ExamQuestion[];
   onBack: () => void;
   onLaunchTimedCbt: (track: ExamTrack) => void;
 }) {
-  const questions = useMemo(() => loadExamQuestions(track.id), [track.id]);
+  const questions = useMemo(
+    () => (questionsOverride && questionsOverride.length > 0 ? questionsOverride : loadExamQuestions(track.id)),
+    [track.id, questionsOverride]
+  );
   const [showAllSolutions, setShowAllSolutions] = useState(false);
   const [openSolutions, setOpenSolutions] = useState<Record<string, boolean>>({});
 
@@ -285,8 +290,16 @@ export function FullPaperViewer({
 
 const PAGE_SIZE = 10;
 
-export function TopicQuestionBankPanel() {
-  const tracks = useMemo(() => loadExamTracks(), []);
+export function TopicQuestionBankPanel({
+  tracks: tracksProp,
+  questions: questionsProp,
+}: {
+  tracks?: ExamTrack[];
+  questions?: ExamQuestion[];
+} = {}) {
+  const defaultTracks = useMemo(() => loadExamTracks(), []);
+  const tracks = tracksProp && tracksProp.length > 0 ? tracksProp : defaultTracks;
+  const allQuestions = questionsProp && questionsProp.length > 0 ? questionsProp : EXAM_QUESTIONS;
   const [selectedTrack, setSelectedTrack] = useState<string>("all");
   const [selectedTopic, setSelectedTopic] = useState<string>("All");
   const [selectedFormat, setSelectedFormat] = useState<string>("All");
@@ -297,12 +310,12 @@ export function TopicQuestionBankPanel() {
   const [verifiedMap, setVerifiedMap] = useState<Record<string, boolean>>({});
 
   const availableTopics = useMemo(() => {
-    const pool = selectedTrack === "all" ? EXAM_QUESTIONS : EXAM_QUESTIONS.filter((q) => q.trackId === selectedTrack);
+    const pool = selectedTrack === "all" ? allQuestions : allQuestions.filter((q) => q.trackId === selectedTrack);
     return ["All", ...Array.from(new Set(pool.map((q) => q.topic))).sort((a, b) => a.localeCompare(b))];
-  }, [selectedTrack]);
+  }, [selectedTrack, allQuestions]);
 
   const filtered = useMemo(() => {
-    return EXAM_QUESTIONS.filter((q) => {
+    return allQuestions.filter((q) => {
       if (selectedTrack !== "all" && q.trackId !== selectedTrack) return false;
       if (selectedTopic !== "All" && q.topic !== selectedTopic) return false;
       const qType = q.questionType || "MCQ";
@@ -314,7 +327,7 @@ export function TopicQuestionBankPanel() {
       }
       return true;
     });
-  }, [selectedTrack, selectedTopic, selectedFormat, selectedDifficulty, query]);
+  }, [allQuestions, selectedTrack, selectedTopic, selectedFormat, selectedDifficulty, query]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -343,7 +356,7 @@ export function TopicQuestionBankPanel() {
               setPage(1);
             }}
           >
-            <option value="all">All Subjects ({EXAM_QUESTIONS.length} Verified Qs)</option>
+            <option value="all">All Subjects ({allQuestions.length} Verified Qs)</option>
             {tracks.map((t) => (
               <option key={t.id} value={t.id}>{t.name} ({t.totalQuestions})</option>
             ))}

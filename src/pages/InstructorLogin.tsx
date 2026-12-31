@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { ArrowRight, Mail, Phone, UserRound } from "lucide-react";
 import logo from "../assets/terramatrix-logo.png";
 import { loadInstructors } from "../lib/catalogData";
-import { verifyInstructorCredentials } from "../lib/appsScriptApi";
+import { notifySessionChange, verifyInstructorCredentials } from "../lib/appsScriptApi";
 
 function validPhone(phone: string) {
   let clean = phone.replace(/[\s\-()]/g, "");
@@ -55,6 +55,7 @@ export default function InstructorLogin() {
         const data = JSON.stringify({ id: remoteCheck.id, email: cleanEmail, phone: cleanPhone, name: remoteCheck.name });
         localStorage.setItem("terramatrix_instructor_login", data);
         sessionStorage.setItem("terramatrix_instructor_login", data);
+        notifySessionChange();
         navigate("/instructor-portal");
         return;
       }
@@ -78,6 +79,7 @@ export default function InstructorLogin() {
       const data = JSON.stringify({ id: instructor.id, email: cleanEmail, phone: cleanPhone, name: instructor.name });
       localStorage.setItem("terramatrix_instructor_login", data);
       sessionStorage.setItem("terramatrix_instructor_login", data);
+      notifySessionChange();
       navigate("/instructor-portal");
     } finally {
       setChecking(false);

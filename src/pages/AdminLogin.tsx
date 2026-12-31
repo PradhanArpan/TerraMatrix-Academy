@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, KeyRound, Mail, ShieldCheck } from "lucide-react";
 import logo from "../assets/terramatrix-logo.png";
-import { ADMIN_SESSION_KEY, createAdminSession, getAdminToken } from "../lib/appsScriptApi";
+import { ADMIN_SESSION_KEY, createAdminSession, getAdminToken, notifySessionChange } from "../lib/appsScriptApi";
 import { isSupabaseConfigured } from "../lib/supabaseClient";
 
 export default function AdminLogin() {
@@ -19,7 +19,10 @@ export default function AdminLogin() {
     try {
       const session = await createAdminSession(password, email);
       sessionStorage.setItem(ADMIN_SESSION_KEY, session.token);
+      localStorage.setItem(ADMIN_SESSION_KEY, session.token);
       sessionStorage.setItem("terramatrix_admin_login", "yes");
+      localStorage.setItem("terramatrix_admin_login", "yes");
+      notifySessionChange();
       navigate("/admin");
     } catch (serverError) {
       setError(serverError instanceof Error ? serverError.message : "Unable to verify the credentials.");

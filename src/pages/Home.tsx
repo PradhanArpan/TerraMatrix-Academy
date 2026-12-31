@@ -609,7 +609,7 @@ export default function Home() {
                 <Eyebrow>Free Open Calls · Nearest Deadline First</Eyebrow>
                 <h2 style={{ margin: "6px 0 6px" }}>Internships, fellowships & research calls</h2>
                 <p style={{ margin: 0, color: "var(--tm3-text-soft)", maxWidth: 640 }}>
-                  Curated institutional fellowships, industrial internships and national competitions—always free to browse and sorted by closing date.
+                  Institutional fellowships, industrial internships, technical competitions and university events—always free to browse and sorted by closing date.
                 </p>
               </div>
               <Link className="tm3-button tm3-button--outline" to="/events">
