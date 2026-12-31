@@ -1279,3 +1279,28 @@ export function buildExamPaperQuestions(allQuestions: ExamQuestion[], trackId: s
   const pool = allQuestions.filter((q) => trackId === "all" || q.trackId === trackId);
   return buildRandomizedPaper(pool, count);
 }
+
+export async function askKnowledgeTutor(payload: {
+  topicSlug: string;
+  topicTitle: string;
+  question: string;
+  contextBlocks: Array<{ source: string; text: string }>;
+}): Promise<{ ok: boolean; answer?: string; citations?: string[]; mode?: string }> {
+  if (!isSupabaseConfigured() || !supabase) {
+    return { ok: false };
+  }
+  try {
+    const { data, error } = await supabase.functions.invoke("knowledge-tutor", {
+      body: payload,
+    });
+    if (error || !data?.ok) return { ok: false };
+    return {
+      ok: true,
+      answer: String(data.answer || ""),
+      citations: Array.isArray(data.citations) ? data.citations.map(String) : [],
+      mode: String(data.mode || "local-grounded"),
+    };
+  } catch {
+    return { ok: false };
+  }
+}

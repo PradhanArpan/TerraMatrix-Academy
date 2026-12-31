@@ -11,7 +11,7 @@
 Never delete, rename, or unbind the following files, endpoints, or callbacks without explicit written authorization:
 - **Payment & Subscription Webhooks:** `supabase/functions/stripe-webhook/*` or any route handling `customer.subscription.*`, `invoice.payment_*`.
 - **Authentication Callbacks:** Supabase Auth redirect handlers (`/auth/v1/callback`, OAuth Google/GitHub callback URLs).
-- **Scheduled Operational Crons:** `supabase/functions/compliance-alerts-cron/*`, `supabase/functions/crawl-opportunities/*`, `supabase/functions/ingest-exam-paper/*` (DMCA/compliance monitors and n8n/scheduled crawlers & ingestors).
+- **Scheduled Operational Crons:** `supabase/functions/compliance-alerts-cron/*`, `supabase/functions/crawl-opportunities/*`, `supabase/functions/ingest-exam-paper/*`, `supabase/functions/knowledge-tutor/*` (DMCA/compliance monitors, n8n crawlers/ingestors, and Knowledge Hub grounded tutor).
 - **Transactional Email Workers:** Resend/SendGrid delivery endpoints.
 - **Public Legal Endpoints:** `src/pages/TermsOfService.tsx`, `src/pages/PrivacyPolicy.tsx`, `src/pages/GrievancePortal.tsx`, `src/pages/AccessibilityStatement.tsx`.
 - **Auditable Log Tables:** `user_consent_audit_log`, `grievance_takedown_notices`, `dmca_takedown_notices`, `dmca_repeat_infringers`, `opportunities`.

@@ -55,6 +55,6 @@
 - Built a serious two-pane repository (`#/exam-prep`) with textbook-grade **KaTeX math rendering**, **MCQ + MSQ + NAT** support, **Full Question Paper View (`Read Full Paper`)**, paginated **Topic Question Bank (`10/page`)**, **Technical Viva & Boards**, **Official Exam Calendar**, and **Timed CBT Console** (with honest verified track/question counts).
 - **Remaining Phase 3b (Bulk Question Bank Ingestion):** Run `supabase/migrations/20261231_exam_papers_and_questions.sql` and wire bulk PYQ/mock ingestion scripts to scale toward large multi-exam paper repositories.
 
-### Pillar 4 — NotebookLM-Style **Knowledge Hub** (`Concept Dictionary` + `Topic Studio` + `AI Tutor`) *(UI Core + Studio Pack Pipeline Implemented; RAG Tutor Next)*
-- **Implemented:** Dynamic React Concept Dictionary with instant search/A–Z filtering, NotebookLM-style Multi-Modal Topic Studio, and Admin Gemini/prompt Pack generator (`AdminKnowledgeHubPanel`).
-- **Remaining Phase 4b (Grounded Topic Q&A Tutor):** Deploy Supabase `pgvector` embeddings + rate-limited RAG Edge Function scoped strictly to TerraMatrix notes, codes, and handbooks.
+### Pillar 4 — NotebookLM-Style **Knowledge Hub** (`Concept Dictionary` + `Topic Studio` + `AI Tutor`) *(Implemented)*
+- **Implemented:** Complete `#/knowledge-hub` rebuild with **Topic Studio** (5 curated multi-disciplinary Studio Packs with `Briefing & Exam Traps`, interactive theme-aware SVG `Visual Concept Map`, KaTeX `Equations & Code` snippets, `Flashcards & Check`, and `Ask Topic AI Tutor`), **Dynamic React Concept Dictionary** (A–Z bar, instant search, KaTeX formulas, misconception traps, cross-links to Topic Studio & Exam Prep), plus `Standards & Codes`, `Reference Handbooks`, and `Formula Calculators`.
+- **Backend Ready:** `supabase/migrations/20261231_topic_studio_and_rag.sql` (`topic_studio_packs`) + `supabase/functions/knowledge-tutor/index.ts` (Gemini RAG with deterministic grounded citation fallback).
