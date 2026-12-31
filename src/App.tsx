@@ -41,6 +41,8 @@ import AccessibilityStatement from "./pages/AccessibilityStatement";
 import GrievancePortal from "./pages/GrievancePortal";
 import NotFound from "./pages/NotFound";
 import ConsentBanner from "./components/ConsentBanner";
+import { ReviewNotesOverlay } from "./components/ReviewNotesOverlay";
+import { REVIEW_MODE_KEY } from "./lib/reviewNotesStore";
 import logo from "./assets/terramatrix-logo.png";
 import { cachePublicBootstrap, clearAdminSession, getAdminSessionEmail, getAdminSessionMode, getAdminToken, hasAppsScriptRuntime, loadPublicBootstrap, notifySessionChange } from "./lib/appsScriptApi";
 import "./styles/design-system.css";
@@ -91,6 +93,47 @@ function AppRoutes() {
   const [studentSession, setStudentSession] = useState<{ email: string; name?: string } | null>(null);
   const [instructorSession, setInstructorSession] = useState<{ name: string } | null>(null);
   const [adminSession, setAdminSession] = useState<{ email: string; mode: "cloud" | "local" } | null>(null);
+  const [reviewMode, setReviewMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(REVIEW_MODE_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const [desktopPreview, setDesktopPreview] = useState(false);
+
+  useEffect(() => {
+    const hashParams = new URLSearchParams(location.search);
+    const rootParams = new URLSearchParams(window.location.search);
+    const flag = hashParams.get("review") || rootParams.get("review");
+    if (flag === "1" || flag === "true") {
+      try {
+        localStorage.setItem(REVIEW_MODE_KEY, "1");
+      } catch {
+        // ignore storage errors
+      }
+      setReviewMode(true);
+    } else if (flag === "0" || flag === "false") {
+      try {
+        localStorage.removeItem(REVIEW_MODE_KEY);
+      } catch {
+        // ignore storage errors
+      }
+      setReviewMode(false);
+    }
+  }, [location.search]);
+
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="viewport"]');
+    if (!meta) return;
+    if (desktopPreview) {
+      const screenW = window.screen?.width || 390;
+      const scale = Math.max(0.25, Math.min(1, screenW / 1280)).toFixed(2);
+      meta.setAttribute("content", `width=1280, initial-scale=${scale}`);
+    } else {
+      meta.setAttribute("content", "width=device-width, initial-scale=1.0");
+    }
+  }, [desktopPreview]);
 
   useEffect(() => {
     const checkSession = () => {
@@ -242,9 +285,10 @@ function AppRoutes() {
   }
 
   const workspace = isWorkspacePath(location.pathname);
+  const effectiveCompactUi = desktopPreview ? false : compactUi;
 
   return (
-    <div className={`tm3-app ${workspace ? "tm3-app--workspace" : ""} ${compactUi ? "tm3-app--compact" : ""}`}>
+    <div className={`tm3-app ${workspace ? "tm3-app--workspace" : ""} ${effectiveCompactUi ? "tm3-app--compact" : ""}`}>
       <a className="tm3-skip" href="#tm-main-content">Skip to main content</a>
 
       {!workspace && (
@@ -685,6 +729,18 @@ function AppRoutes() {
       )}
 
       <ConsentBanner />
+      {(adminSession !== null || reviewMode) && (
+        <ReviewNotesOverlay
+          theme={theme}
+          onToggleTheme={() => setTheme((current) => (current === "dark" ? "light" : "dark"))}
+          desktopPreview={desktopPreview}
+          onToggleDesktopPreview={() => setDesktopPreview((prev) => !prev)}
+          onHideReviewMode={() => {
+            setReviewMode(false);
+            setDesktopPreview(false);
+          }}
+        />
+      )}
     </div>
   );
 }
