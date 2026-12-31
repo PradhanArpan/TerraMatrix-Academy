@@ -681,4 +681,32 @@
     width: 100%;
     margin-bottom: 14px;
   }
+
+  .tm3-opp-row {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .tm3-opp-row__action {
+    justify-content: flex-start;
+  }
+
+  .tm3-exam-shell {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .tm3-exam-rail {
+    position: static;
+  }
+
+  .tm3-paper-row {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .tm3-paper-sheet {
+    padding: 16px;
+  }
 }

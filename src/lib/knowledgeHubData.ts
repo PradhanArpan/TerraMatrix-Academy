@@ -59,6 +59,7 @@ export type OpportunityItem = {
   /** Optional ISO date (YYYY-MM-DD) used for deterministic urgency sorting & auto-archiving */
   deadlineIso?: string;
   isRolling?: boolean;
+  applicationStatus?: "Open" | "Upcoming / Tentative" | "Closed";
   officialUrl: string;
   verified: boolean;
   eligibility: string;
@@ -223,9 +224,9 @@ const DEFAULT_OPPORTUNITIES: OpportunityItem[] = [
     stipendOrPrize: "100% M.Tech Tuition at IIT/NIT + ₹13,400 / month Stipend + Job Offer",
     location: "IIT Madras / IIT Delhi / NIT Trichy + L&T Project Sites",
     mode: "On-site",
-    deadline: "10 January 2027",
-    deadlineIso: "2027-01-10",
-    officialUrl: "https://www.lntecc.com/careers/build-india-scholarship",
+    deadline: "Check Official Portal for 2027 Intake",
+    applicationStatus: "Upcoming / Tentative",
+    officialUrl: "https://www.lntecc.com/scholarship-for-engineering-students/",
     verified: true,
     eligibility: "Final-year B.E. / B.Tech Civil Engineering with minimum 70% aggregate.",
     description: "Prestigious 2-year sponsorship for M.Tech in Construction Technology & Management with permanent absorption as Executive Engineer at L&T.",
@@ -238,15 +239,15 @@ const DEFAULT_OPPORTUNITIES: OpportunityItem[] = [
     branch: "General Engineering & Applied Sciences",
     department: "Interdisciplinary Research & Computational Sciences",
     specialization: "Scientific Computing, Finite Element Mechanics & Applied Sciences",
-    stipendOrPrize: "₹15,000 / month + Campus Hostel",
+    stipendOrPrize: "Fellowship Support + Campus Accommodation (per cycle)",
     location: "IIT Kanpur Campus, Uttar Pradesh",
     mode: "On-site",
-    deadline: "15 February 2027",
-    deadlineIso: "2027-02-15",
+    deadline: "Tentatively 2nd week of May – 2nd week of July",
+    applicationStatus: "Upcoming / Tentative",
     officialUrl: "https://www.iitk.ac.in/surge",
     verified: true,
-    eligibility: "Undergraduates in 3rd year with minimum 7.5 CGPA from recognized institutions.",
-    description: "8-week intensive research program under senior faculty mentors, focusing on advanced simulations, structural mechanics, water modeling, and machine learning.",
+    eligibility: "Undergraduates in 3rd year with strong CGPA; not open yet (check official portal before applying).",
+    description: "Intensive summer research programme under IIT Kanpur faculty mentors (tentative cycle 2nd week of May – 2nd week of July). Currently not open for submissions.",
   },
   {
     id: "opp_siemens_intern",
@@ -741,9 +742,11 @@ export function getDeadlineUrgency(item: OpportunityItem): {
   tone: "gold" | "green" | "neutral";
   daysLeft: number | null;
 } {
+  if (item.applicationStatus === "Closed") return { label: "Closed / Archive", tone: "neutral", daysLeft: null };
+  if (item.applicationStatus === "Upcoming / Tentative") return { label: "Not Yet Open (Tentative)", tone: "neutral", daysLeft: null };
   if (item.isRolling) return { label: "Rolling Intake", tone: "green", daysLeft: null };
   const ts = getOpportunityTimestamp(item);
-  if (ts >= Number.MAX_SAFE_INTEGER - 2) return { label: "Open Call", tone: "neutral", daysLeft: null };
+  if (ts >= Number.MAX_SAFE_INTEGER - 2) return { label: "Check Portal", tone: "neutral", daysLeft: null };
   const now = new Date();
   now.setHours(0, 0, 0, 0);
   const diffDays = Math.ceil((ts - now.getTime()) / (1000 * 60 * 60 * 24));
@@ -757,13 +760,18 @@ export function sortOpportunitiesByUrgency(items: OpportunityItem[]): Opportunit
   const now = new Date();
   now.setHours(0, 0, 0, 0);
   const todayTs = now.getTime();
+  const rank = (item: OpportunityItem) => {
+    if (item.applicationStatus === "Closed") return 3;
+    if (item.applicationStatus === "Upcoming / Tentative") return 2;
+    const ts = getOpportunityTimestamp(item);
+    if (ts < todayTs) return 3;
+    return 0;
+  };
   return [...items].sort((a, b) => {
-    const ta = getOpportunityTimestamp(a);
-    const tb = getOpportunityTimestamp(b);
-    const aUpcoming = ta >= todayTs;
-    const bUpcoming = tb >= todayTs;
-    if (aUpcoming !== bUpcoming) return aUpcoming ? -1 : 1;
-    return ta - tb;
+    const ra = rank(a);
+    const rb = rank(b);
+    if (ra !== rb) return ra - rb;
+    return getOpportunityTimestamp(a) - getOpportunityTimestamp(b);
   });
 }
 

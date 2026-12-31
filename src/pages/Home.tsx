@@ -43,7 +43,7 @@ import {
   validateIndiaCompliance,
   type AgeBracket,
 } from "../lib/indiaCompliance";
-import { submitPublicEnquiry, recordComplianceConsent } from "../lib/appsScriptApi";
+import { submitPublicEnquiry, recordComplianceConsent, fetchPublicOpportunities } from "../lib/appsScriptApi";
 import {
   deriveShortTitle,
   formatCourseInstructorSummary,
@@ -225,6 +225,9 @@ export default function Home() {
     setInstructors(loadInstructors());
     setOpportunities(loadOpportunities().slice(0, 3));
     setEventCount(loadEvents("webinars").length + loadEvents("workshops").length);
+    void fetchPublicOpportunities().then((rows) => {
+      if (rows.length > 0) setOpportunities(rows.slice(0, 3));
+    });
   }, []);
 
   useEffect(() => {
@@ -622,9 +625,10 @@ export default function Home() {
                     style={{
                       background: "var(--tm3-surface)",
                       border: "1px solid var(--tm3-border)",
-                      borderRadius: 18,
-                      padding: 20,
-                      display: "grid",
+                      borderRadius: 16,
+                      padding: "18px 20px",
+                      display: "flex",
+                      flexDirection: "column",
                       gap: 10,
                       boxShadow: "var(--tm3-shadow-sm)",
                     }}
@@ -645,9 +649,9 @@ export default function Home() {
                       target="_blank"
                       rel="noopener noreferrer"
                       className="tm3-button tm3-button--ghost"
-                      style={{ justifyContent: "flex-start", paddingInline: 0 }}
+                      style={{ justifyContent: "flex-start", paddingInline: 0, marginTop: "auto" }}
                     >
-                      Apply on official portal <ArrowRight size={15} aria-hidden="true" />
+                      Visit official portal <ArrowRight size={15} aria-hidden="true" />
                     </a>
                   </article>
                 );

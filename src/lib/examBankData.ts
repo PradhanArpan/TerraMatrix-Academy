@@ -1935,7 +1935,7 @@ export const EXAM_QUESTIONS: ExamQuestion[] = [
     trackName: "GATE Civil & Infrastructure Engineering (CE)",
     topic: "Soil Mechanics & Foundations",
     questionType: "NAT",
-    question: "A saturated clay sample has specific gravity $G_s = 2.70$ and void ratio $e = 0.81$. Compute its water content $w$ in percentage ($%$, rounded to nearest integer).",
+    question: "A saturated clay sample has specific gravity $G_s = 2.70$ and void ratio $e = 0.81$. Compute its water content $w$ in percentage (%, rounded to nearest integer).",
     options: [],
     correctIndex: 0,
     natRange: [29.8, 30.2],
@@ -1990,7 +1990,17 @@ export function evaluateQuestionResponse(q: ExamQuestion, response?: UserQuestio
 }
 
 export function loadExamTracks(): ExamTrack[] {
-  return EXAM_TRACKS;
+  return EXAM_TRACKS.map((track) => {
+    const matching = EXAM_QUESTIONS.filter((q) => q.trackId === track.id);
+    const actualCount = matching.length;
+    const sampleCount = matching.filter((q) => q.isSample).length;
+    return {
+      ...track,
+      totalQuestions: actualCount,
+      sampleQuestionsCount: sampleCount,
+      badge: `${track.headCategory.split(" ")[0]} · ${actualCount} Verified Qs`,
+    };
+  });
 }
 
 export function loadExamQuestions(trackId?: string, topic?: string): ExamQuestion[] {
@@ -2001,7 +2011,7 @@ export function loadExamQuestions(trackId?: string, topic?: string): ExamQuestio
   });
 }
 
-export function shuffleQuestions<T>(array: T[]): T[] {
+function shuffleQuestions<T>(array: T[]): T[] {
   const copy = [...array];
   for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));

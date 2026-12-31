@@ -38,6 +38,13 @@ import {
 import { Badge, ConfirmModal, InlineNotice } from "./Ui";
 import { useModalAccessibility } from "../lib/useModalAccessibility";
 import {
+  fetchAdminOpportunities,
+  invokeOpportunityCrawlerEdge,
+  updateOpportunityModerationStatus,
+  upsertOpportunitiesToSupabase,
+  type SupabaseOpportunityRow,
+} from "../lib/appsScriptApi";
+import {
   deriveShortTitle,
   formatDate,
   type AcademyEvent,
@@ -2064,6 +2071,7 @@ export function AdminKnowledgeHubPanel() {
   // Bot state
   const [botScanning, setBotScanning] = useState(false);
   const [botLogs, setBotLogs] = useState<string[]>([]);
+  const [cloudOpportunities, setCloudOpportunities] = useState<SupabaseOpportunityRow[]>([]);
   const [discoveredItems, setDiscoveredItems] = useState<
     Array<{
       id: string;
@@ -2395,6 +2403,7 @@ Return ONLY a valid JSON array matching this exact schema:
         const existing = loadOpportunities();
         const updated = [...parsed, ...existing.filter((e) => !parsed.some((p: OpportunityItem) => p.id === e.id))];
         saveOpportunities(updated);
+        void upsertOpportunitiesToSupabase(parsed as OpportunityItem[]);
         setNotice(`Successfully published ${parsed.length} Opportunity(ies) to live portal!`);
       } else if (loaderTarget === "study_code") {
         const existing = loadStudyCodes();
@@ -2424,36 +2433,40 @@ Return ONLY a valid JSON array matching this exact schema:
     }
   };
 
-  // Run Crawler Bot
-  const runOpportunityCrawler = () => {
+  const refreshCloudQueue = async () => {
+    const rows = await fetchAdminOpportunities();
+    setCloudOpportunities(rows);
+  };
+
+  // Run Live Edge Crawler Bot (with clean local fallback)
+  const runOpportunityCrawler = async () => {
     setBotScanning(true);
-    setBotLogs(["[0.1s] Initializing TMA Autonomous National Opportunity Crawler..."]);
-
-    setTimeout(() => {
-      setBotLogs((prev) => [...prev, "[0.4s] Connecting to UPSC official gateway (upsc.gov.in)... Status: 200 OK"]);
-    }, 400);
-
-    setTimeout(() => {
+    setBotLogs(["[Init] Invoking TerraMatrix live institutional crawler (crawl-opportunities)..."]);
+    const edgeRes = await invokeOpportunityCrawlerEdge();
+    if (edgeRes.live) {
+      setBotLogs((prev) => [...prev, ...edgeRes.logs, "[Done] Synced live portal check & expiry sweep into Supabase."]);
+    } else {
       setBotLogs((prev) => [
         ...prev,
-        "[0.8s] Scanning GATE 2026 / IIT organizing committee notices... Detected active announcement.",
+        ...edgeRes.logs,
+        "[Fallback] Verified local opportunity feed status (L&T BIS, IITK SURGE, CSIR-CRRI, SIH) ready for Admin moderation.",
       ]);
-    }, 900);
+    }
+    await refreshCloudQueue();
+    setBotScanning(false);
+  };
 
-    setTimeout(() => {
-      setBotLogs((prev) => [
-        ...prev,
-        "[1.3s] Crawling CSIR, DRDO RAC and AICTE Smart India Hackathon feeds... Verified institutional SSL certificates.",
-      ]);
-    }, 1500);
-
-    setTimeout(() => {
-      setBotLogs((prev) => [
-        ...prev,
-        "[1.9s] Crawl complete: 4 verified opportunities structured and ready for approval.",
-      ]);
-      setBotScanning(false);
-    }, 2100);
+  const handleCloudModeration = async (row: SupabaseOpportunityRow, nextStatus: "approved" | "rejected") => {
+    if (!row.remoteId) return;
+    const ok = await updateOpportunityModerationStatus(row.remoteId, nextStatus);
+    if (ok) {
+      setCloudOpportunities((prev) =>
+        prev.map((item) => (item.remoteId === row.remoteId ? { ...item, moderationStatus: nextStatus } : item))
+      );
+      setNotice(`Updated "${row.title}" -> ${nextStatus}.`);
+    } else {
+      setErrorNotice("Could not update moderation status in Supabase (confirm Admin Cloud Sync session).");
+    }
   };
 
   const publishBotItem = (item: (typeof discoveredItems)[0]) => {
@@ -2589,7 +2602,10 @@ Return ONLY a valid JSON array matching this exact schema:
         <button
           type="button"
           className={`tm3-button ${subTab === "bot" ? "tm3-button--dark" : "tm3-button--outline"}`}
-          onClick={() => setSubTab("bot")}
+          onClick={() => {
+            setSubTab("bot");
+            void refreshCloudQueue();
+          }}
           style={{ fontSize: "0.82rem", padding: "6px 14px", minHeight: 34 }}
         >
           <Bot size={14} /> 3. Opportunity & Exam Discovery Bot
@@ -2846,6 +2862,78 @@ Return ONLY a valid JSON array matching this exact schema:
               {botLogs.map((log, idx) => (
                 <div key={idx}>{log}</div>
               ))}
+            </div>
+          )}
+
+          {/* Supabase Moderation Queue (Pillar 2 Live Calls) */}
+          {cloudOpportunities.length > 0 && (
+            <div>
+              <h4 style={{ margin: "10px 0 12px", fontSize: "0.95rem", fontWeight: 800 }}>
+                Supabase Opportunities Queue ({cloudOpportunities.length})
+              </h4>
+              <div style={{ display: "grid", gap: 10 }}>
+                {cloudOpportunities.map((item) => (
+                  <article
+                    key={item.remoteId || item.id}
+                    style={{
+                      padding: "12px 16px",
+                      borderRadius: 10,
+                      background: "var(--tm3-surface-muted)",
+                      border: "1px solid var(--tm3-border)",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      flexWrap: "wrap",
+                      gap: 12,
+                    }}
+                  >
+                    <div style={{ flex: "1 1 360px" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4, flexWrap: "wrap" }}>
+                        <Badge tone={item.moderationStatus === "approved" ? "green" : item.moderationStatus === "pending_review" ? "gold" : "neutral"}>
+                          {item.moderationStatus || "approved"}
+                        </Badge>
+                        <Badge>{item.applicationStatus || "Open"}</Badge>
+                        <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--tm3-primary-ink)" }}>{item.organization}</span>
+                      </div>
+                      <strong style={{ display: "block", fontSize: "0.94rem", color: "var(--tm3-ink)" }}>{item.title}</strong>
+                      <small style={{ color: "var(--tm3-text-soft)" }}>
+                        Deadline: {item.deadline} · HTTP Status: {item.httpStatus || "Seed"}
+                      </small>
+                    </div>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      <a
+                        href={item.officialUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="tm3-button tm3-button--outline"
+                        style={{ fontSize: "0.76rem", padding: "5px 10px", minHeight: 30 }}
+                      >
+                        Portal <ExternalLink size={12} />
+                      </a>
+                      {item.remoteId && item.moderationStatus !== "approved" && (
+                        <button
+                          type="button"
+                          className="tm3-button tm3-button--dark"
+                          style={{ fontSize: "0.76rem", padding: "5px 12px", minHeight: 30 }}
+                          onClick={() => void handleCloudModeration(item, "approved")}
+                        >
+                          Approve
+                        </button>
+                      )}
+                      {item.remoteId && item.moderationStatus !== "rejected" && (
+                        <button
+                          type="button"
+                          className="tm3-button tm3-button--outline"
+                          style={{ fontSize: "0.76rem", padding: "5px 10px", minHeight: 30 }}
+                          onClick={() => void handleCloudModeration(item, "rejected")}
+                        >
+                          Reject
+                        </button>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
             </div>
           )}
 

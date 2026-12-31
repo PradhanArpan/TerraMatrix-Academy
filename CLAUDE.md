@@ -11,10 +11,10 @@
 Never delete, rename, or unbind the following files, endpoints, or callbacks without explicit written authorization:
 - **Payment & Subscription Webhooks:** `supabase/functions/stripe-webhook/*` or any route handling `customer.subscription.*`, `invoice.payment_*`.
 - **Authentication Callbacks:** Supabase Auth redirect handlers (`/auth/v1/callback`, OAuth Google/GitHub callback URLs).
-- **Scheduled Operational Crons:** `supabase/functions/compliance-alerts-cron/*` (DMCA agent renewal and compliance monitors).
+- **Scheduled Operational Crons:** `supabase/functions/compliance-alerts-cron/*`, `supabase/functions/crawl-opportunities/*` (DMCA/compliance monitors and n8n/scheduled opportunities crawler).
 - **Transactional Email Workers:** Resend/SendGrid delivery endpoints.
 - **Public Legal Endpoints:** `src/pages/TermsOfService.tsx`, `src/pages/PrivacyPolicy.tsx`, `src/pages/GrievancePortal.tsx`, `src/pages/AccessibilityStatement.tsx`.
-- **Auditable Log Tables:** `user_consent_audit_log`, `grievance_takedown_notices`, `dmca_takedown_notices`, `dmca_repeat_infringers`.
+- **Auditable Log Tables:** `user_consent_audit_log`, `grievance_takedown_notices`, `dmca_takedown_notices`, `dmca_repeat_infringers`, `opportunities`.
 
 *Reason:* External services (Stripe, OAuth providers, U.S. Copyright Office) invoke these endpoints from outside this repository. Static code analysis (like Knip) will wrongly flag them as "unused".
 

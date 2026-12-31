@@ -5,11 +5,13 @@
 
 ---
 
-## Status Snapshot (What Is Already Live on `terra-matrix-academy.vercel.app`)
-- **Public Core:** Courses Catalogue (with Instructor + Affiliation on cards/details), Course Classroom, Opportunities & Events (`Webinars`, `Workshops`, `Internships & Fellowships`), Exam & Interview Prep (CBT Mock Tests, Interview & Viva Simulator, Exam Calendars), Knowledge Hub.
+## Status Snapshot (Updated 2026-12-31)
+- **Public Core:** Courses Catalogue (with Instructor + Affiliation on cards/details), Course Classroom, Opportunities & Events (`Internships & Fellowships` default tab with thin full-width horizontal `.tm3-opp-row` layout, honest tentative flags including IIT Kanpur SURGE & updated L&T Build India Scholarship URL, `Webinars`, `Workshops`), Serious Exam & Interview Archive (`#/exam-prep` two-pane `tm3-exam-shell` with `Question Papers & Sets` including **Full Question Paper View**, paginated `Topic Question Bank` with MCQ/MSQ/NAT + KaTeX, `Technical Viva & Boards`, `Official Exam Calendar`, and `Timed CBT Console`), Knowledge Hub (Dynamic Dictionary + NotebookLM-style Multi-Modal Topic Studio + Admin Studio Pack Generator).
+- **Pillar 2 Live Automation Pipeline (Ready to Deploy on Supabase + `n8n`):** `supabase/migrations/20261231_opportunities_pipeline.sql`, Edge Function `supabase/functions/crawl-opportunities/index.ts`, importable `automation/n8n-opportunities-workflow.json`, and Admin Moderation Queue (`#/admin` -> `Knowledge Hub`).
+- **Scalable Exam Bank Schema (Ready for Bulk Ingestion):** `supabase/migrations/20261231_exam_papers_and_questions.sql` (`exam_papers` + `exam_questions` tables and indexes for multi-year, shift/set, subject-tagged archives).
 - **Portals & Cloud Sync:** Supabase PostgreSQL + Auth + Storage + `public.is_admin()` RLS + phone-normalizing login RPCs (`verify_student_access`, `verify_instructor_access`).
 - **India Pre-Launch Compliance Scaffolding:** Neutral 13+ age gate + unchecked clickwrap Terms/DPDP checkbox (`user_consent_audit_log`), `#/grievance` portal (`grievance_takedown_notices`), `#/accessibility`, `#/privacy`, `#/terms`, and `src/lib/legalConfig.ts`.
-- **CI Hygiene:** `.github/workflows/compliance-hygiene.yml` (`build`, `knip`, `jscpd`, `inventory:routes`, `@axe-core/cli`).
+- **CI Hygiene & Verification Gate:** `.github/workflows/compliance-hygiene.yml` (`build`, `knip`, `jscpd`, `inventory:routes`, `@axe-core/cli`). Static suite verified clean on latest code (`BUILD=0`, `LINT=0`, `INV=0`, `KNIP=0`, `JSCPD=0` at 1.73%, `IMP=0`). Live browser visual check on `pro` hit `429 RESOURCE_EXHAUSTED` quota prior to push and should be verified directly on the live Vercel deploy (`https://terra-matrix-academy.vercel.app/`).
 
 ---
 
@@ -39,25 +41,18 @@
 
 ## Active & Planned Growth Pillars (1 → 4)
 
-### Pillar 1 — Broaden Beyond `"Engineering"` + Promote Opportunities *(Implementing Now)*
-- Generalize top-level Academy framing & discipline taxonomy (`DISCIPLINE_TRACKS` supporting Engineering, Earth/Geospatial, Computation/AI, and future Natural/Social Sciences & Management without rewriting UI).
-- Promote **`Opportunities & Events`** with **Internships & Fellowships** as primary tab, sorted strictly by **nearest upcoming deadline** (`deadlineIso`), plus a **"Closing Soon" free opportunities strip** on the Homepage.
+### Pillar 1 — Broaden Beyond `"Engineering"` + Promote Opportunities *(Implemented)*
+- Generalized top-level Academy framing & discipline taxonomy (`DISCIPLINE_TRACKS` supporting Engineering, Earth Sciences, Computation/AI, Biosciences, and Interdisciplinary domains).
+- Promoted **`Opportunities & Events`** with **Internships & Fellowships** as the primary tab, rendered in thin full-width horizontal rows (`.tm3-opp-row`), verified official portals (`https://www.lntecc.com/scholarship-for-engineering-students/`, IITK SURGE tentative notice), and a bottom-aligned 3-card strip on the Homepage.
 
-### Pillar 2 — Automated Opportunities Retrieval (`n8n` + Supabase Pipeline) *(Planned Next)*
-- **Goal:** Pull high-intent free organic traffic via verified, deadline-sorted Internships, Research Fellowships (`IIT`, `NIT`, `IISc`, `CSIR`, `SERB`, `ISRO`, `DRDO`, `AICTE`, `DAAD/Mitacs`), and competitions.
-- **Pipeline:** `n8n` daily cron -> official RSS/HTML fetchers -> LLM schema extraction (`deadline_iso`, `stipend`, `eligibility`, `official_url`, `source_hash`) + URL health check -> Supabase `opportunities` table (`status = 'pending_review'`) -> 1-click Admin approval (`#/admin`) -> auto-archive expired (`deadline_iso < current_date`).
+### Pillar 2 — Automated Opportunities Retrieval (`n8n` + Supabase Pipeline) *(Pipeline Built; Pending Supabase SQL + Edge Deploy)*
+- **Implemented:** `supabase/migrations/20261231_opportunities_pipeline.sql` (live-deadline RLS), `supabase/functions/crawl-opportunities/index.ts` (live institutional link crawler + HTML intake status parser), `automation/n8n-opportunities-workflow.json` (`0 6 * * *` IST cron), `fetchPublicOpportunities()` live feed hydration, and the Admin Moderation Queue (`#/admin` -> `Knowledge Hub`).
+- **Remaining Ops Step:** Run the `20261231_opportunities_pipeline.sql` migration in Supabase SQL Editor, deploy `crawl-opportunities` Edge Function, and import `automation/n8n-opportunities-workflow.json` into `n8n`.
 
-### Pillar 3 — Serious Assessment Engine (`Exam & Interview Prep`) *(Implementing Now)*
-- Replace casual mock-tab look with textbook-grade **KaTeX math rendering**, **MCQ + MSQ (Multiple Select) + NAT (Numerical Answer Type with tolerance)** support.
-- Separate **`PYQ Archive`** (filterable by Exam, Year, Subject, Topic), **`Topic Tutor Mode`** (untimed, immediate KaTeX step-by-step solutions), and **`Timed CBT Console`**.
-- **Future Phase 3b (Supabase Question Bank + AI Ingestion):** Move `exam_questions` to Supabase + add PYQ PDF/answer-key ingestion pipeline.
+### Pillar 3 — Serious Assessment Engine (`Exam & Interview Prep`) *(UI & Schema Implemented; Bulk Bank Ingestion Next)*
+- Built a serious two-pane repository (`#/exam-prep`) with textbook-grade **KaTeX math rendering**, **MCQ + MSQ + NAT** support, **Full Question Paper View (`Read Full Paper`)**, paginated **Topic Question Bank (`10/page`)**, **Technical Viva & Boards**, **Official Exam Calendar**, and **Timed CBT Console** (with honest verified track/question counts).
+- **Remaining Phase 3b (Bulk Question Bank Ingestion):** Run `supabase/migrations/20261231_exam_papers_and_questions.sql` and wire bulk PYQ/mock ingestion scripts to scale toward large multi-exam paper repositories.
 
-### Pillar 4 — NotebookLM-Style **Knowledge Hub** (`Concept Dictionary` + `Topic Studio` + `AI Tutor`) *(Planned Next)*
-- Replace underwhelming static lists with:
-  1. **Dynamic React Concept Dictionary:** Instant fuzzy search, A–Z & discipline filter, KaTeX equations, misconceptions, cross-links to PYQs & codes.
-  2. **NotebookLM-Style Multi-Modal Topic Studio (`topic_studio_packs` cached in Supabase):**
-     - **Structured Brief & Intuition**
-     - **Visual Concept Map / Flowchart (Mermaid / SVG)**
-     - **Formula & Code Reference Card (KaTeX + Python/MATLAB snippet)**
-     - **Active-Recall Flashcards & 3-Question Check**
-  3. **Grounded Topic Q&A Tutor:** Supabase Edge Function + Gemini API + `pgvector` RAG scoped strictly to TerraMatrix notes, codes, and handbooks, with daily free-tier rate limits and Admin pre-generation controls to prevent API runaway costs.
+### Pillar 4 — NotebookLM-Style **Knowledge Hub** (`Concept Dictionary` + `Topic Studio` + `AI Tutor`) *(UI Core + Studio Pack Pipeline Implemented; RAG Tutor Next)*
+- **Implemented:** Dynamic React Concept Dictionary with instant search/A–Z filtering, NotebookLM-style Multi-Modal Topic Studio, and Admin Gemini/prompt Pack generator (`AdminKnowledgeHubPanel`).
+- **Remaining Phase 4b (Grounded Topic Q&A Tutor):** Deploy Supabase `pgvector` embeddings + rate-limited RAG Edge Function scoped strictly to TerraMatrix notes, codes, and handbooks.

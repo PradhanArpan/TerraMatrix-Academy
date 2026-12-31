@@ -1,0 +1,120 @@
+{
+  "name": "TerraMatrix Academy — Automated Opportunities & Fellowships Pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 6 * * *"
+            }
+          ]
+        }
+      },
+      "id": "schedule-daily-ist",
+      "name": "Daily 6AM IST Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 260]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://dhmbdtogiftzijdhxsnl.supabase.co/functions/v1/crawl-opportunities",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-cron-secret",
+              "value": "={{ $env.TERRAMATRIX_CRON_SECRET }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 45000
+        }
+      },
+      "id": "trigger-edge-crawler",
+      "name": "Run Live Institutional Crawl & Expiry Check",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [470, 260]
+    },
+    {
+      "parameters": {
+        "url": "https://dhmbdtogiftzijdhxsnl.supabase.co/rest/v1/opportunities?moderation_status=eq.pending_review&select=id,title,organization,official_url,deadline_text,application_status",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            }
+          ]
+        }
+      },
+      "id": "fetch-pending-review",
+      "name": "Fetch Pending Review Queue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [730, 260]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{ Array.isArray($json) ? $json.length : ($items().length) }}",
+              "operation": "larger",
+              "value2": 0
+            }
+          ]
+        }
+      },
+      "id": "has-pending-items",
+      "name": "Any Pending Review?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [980, 260]
+    },
+    {
+      "parameters": {
+        "fromEmail": "compliance@terramatrix.in",
+        "toEmail": "dr.arpanpradhan@gmail.com",
+        "subject": "TerraMatrix Academy: New Fellowships/Internships Awaiting Moderation",
+        "text": "=New institutional opportunities were crawled and queued in Supabase:\n\nReview & approve in 1 click at:\nhttps://terra-matrix-academy.vercel.app/#/admin"
+      },
+      "id": "notify-admin-digest",
+      "name": "Send Admin Review Digest (SMTP/Resend)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [1230, 200]
+    }
+  ],
+  "connections": {
+    "Daily 6AM IST Trigger": {
+      "main": [[{ "node": "Run Live Institutional Crawl & Expiry Check", "type": "main", "index": 0 }]]
+    },
+    "Run Live Institutional Crawl & Expiry Check": {
+      "main": [[{ "node": "Fetch Pending Review Queue", "type": "main", "index": 0 }]]
+    },
+    "Fetch Pending Review Queue": {
+      "main": [[{ "node": "Any Pending Review?", "type": "main", "index": 0 }]]
+    },
+    "Any Pending Review?": {
+      "main": [[{ "node": "Send Admin Review Digest (SMTP/Resend)", "type": "main", "index": 0 }], []]
+    }
+  },
+  "settings": {
+    "timezone": "Asia/Kolkata"
+  }
+}

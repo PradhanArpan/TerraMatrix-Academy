@@ -9,6 +9,13 @@ import {
   type LearningVideo,
   type AcademyEvent,
 } from "./catalogData";
+import {
+  loadOpportunities as loadLocalOpportunities,
+  saveOpportunities as saveLocalOpportunities,
+  sortOpportunitiesByUrgency,
+  type EngineeringBranch,
+  type OpportunityItem,
+} from "./knowledgeHubData";
 
 export const ADMIN_SESSION_KEY = "terramatrix_admin_token";
 const ADMIN_MODE_KEY = "terramatrix_admin_mode";
@@ -1004,4 +1011,143 @@ export async function submitPublicRegistration(record: Record<string, unknown>):
   }
 
   return { success: true, id };
+}
+
+export type SupabaseOpportunityRow = OpportunityItem & {
+  remoteId?: string;
+  sourceHash?: string;
+  moderationStatus?: "pending_review" | "approved" | "rejected" | "expired";
+  httpStatus?: number | null;
+};
+
+function mapSupabaseOpportunity(row: Record<string, unknown>): SupabaseOpportunityRow {
+  return {
+    id: String(row.source_hash || row.id || `opp_${Date.now()}`),
+    remoteId: String(row.id || ""),
+    sourceHash: String(row.source_hash || ""),
+    title: String(row.title || ""),
+    organization: String(row.organization || ""),
+    type: (row.category as OpportunityItem["type"]) || "Research Fellowship",
+    branch: (row.discipline as EngineeringBranch) || "General Engineering & Applied Sciences",
+    department: String(row.department || "Applied Sciences"),
+    specialization: String(row.specialization || ""),
+    stipendOrPrize: String(row.stipend_or_prize || "Check official portal"),
+    location: String(row.location || "India"),
+    mode: (row.mode as OpportunityItem["mode"]) || "On-site",
+    deadline: String(row.deadline_text || "Check Official Portal"),
+    deadlineIso: row.deadline_iso ? String(row.deadline_iso) : undefined,
+    isRolling: Boolean(row.is_rolling),
+    applicationStatus: (row.application_status as OpportunityItem["applicationStatus"]) || "Open",
+    officialUrl: String(row.official_url || "#"),
+    verified: row.verified !== false,
+    eligibility: String(row.eligibility || "See official notification"),
+    description: String(row.description || ""),
+    moderationStatus: (row.moderation_status as SupabaseOpportunityRow["moderationStatus"]) || "approved",
+    httpStatus: typeof row.http_status === "number" ? row.http_status : null,
+  };
+}
+
+export async function fetchPublicOpportunities(): Promise<OpportunityItem[]> {
+  if (isSupabaseConfigured() && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from("opportunities")
+        .select("*")
+        .order("deadline_iso", { ascending: true, nullsFirst: false });
+      if (!error && Array.isArray(data) && data.length > 0) {
+        const mapped = sortOpportunitiesByUrgency(data.map((r) => mapSupabaseOpportunity(r as Record<string, unknown>)));
+        saveLocalOpportunities(mapped);
+        return mapped;
+      }
+    } catch {
+      // fallback to local seed cache
+    }
+  }
+  return loadLocalOpportunities();
+}
+
+export async function fetchAdminOpportunities(): Promise<SupabaseOpportunityRow[]> {
+  if (isSupabaseConfigured() && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from("opportunities")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (!error && Array.isArray(data)) {
+        return data.map((r) => mapSupabaseOpportunity(r as Record<string, unknown>));
+      }
+    } catch {
+      // fallback below
+    }
+  }
+  return loadLocalOpportunities().map((item) => ({ ...item, moderationStatus: "approved" }));
+}
+
+export async function updateOpportunityModerationStatus(
+  remoteId: string,
+  moderationStatus: "approved" | "rejected" | "pending_review" | "expired"
+): Promise<boolean> {
+  if (!isSupabaseConfigured() || !supabase || !remoteId) return false;
+  try {
+    const { error } = await supabase
+      .from("opportunities")
+      .update({ moderation_status: moderationStatus })
+      .eq("id", remoteId);
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+export async function upsertOpportunitiesToSupabase(items: OpportunityItem[]): Promise<boolean> {
+  if (!isSupabaseConfigured() || !supabase || items.length === 0) return false;
+  try {
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (!sessionData.session) return false;
+    const rows = items.map((item) => ({
+      source_hash: item.id,
+      title: item.title,
+      organization: item.organization,
+      category: item.type,
+      discipline: item.branch,
+      department: item.department,
+      specialization: item.specialization,
+      stipend_or_prize: item.stipendOrPrize,
+      location: item.location,
+      mode: item.mode,
+      deadline_text: item.deadline,
+      deadline_iso: item.deadlineIso || null,
+      is_rolling: Boolean(item.isRolling),
+      application_status: item.applicationStatus || "Open",
+      official_url: item.officialUrl,
+      eligibility: item.eligibility,
+      description: item.description,
+      verified: item.verified !== false,
+      moderation_status: "approved",
+    }));
+    const { error } = await supabase.from("opportunities").upsert(rows, { onConflict: "source_hash" });
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+export async function invokeOpportunityCrawlerEdge(): Promise<{
+  live: boolean;
+  logs: string[];
+  error?: string;
+}> {
+  if (!isSupabaseConfigured() || !supabase) {
+    return { live: false, logs: ["Supabase not configured; running local seed check."] };
+  }
+  try {
+    const { data, error } = await supabase.functions.invoke("crawl-opportunities", { method: "POST" });
+    if (error) {
+      return { live: false, logs: [`Edge crawler unavailable (${error.message}). Run migration + deploy crawl-opportunities to enable live scans.`], error: error.message };
+    }
+    const payload = (data || {}) as { logs?: string[] };
+    return { live: true, logs: Array.isArray(payload.logs) ? payload.logs : ["Live institutional crawl finished."] };
+  } catch (err) {
+    return { live: false, logs: [`Edge crawler unreachable: ${err instanceof Error ? err.message : "Network error"}`] };
+  }
 }
