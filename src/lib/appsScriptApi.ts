@@ -1363,3 +1363,164 @@ export async function registerOrVerifyFreeLearner(payload: {
 
   return { ok: true, email: cleanEmail, phone: cleanPhone, name: cleanName, tier: "free_learner" };
 }
+
+type AdminExamQuestionRow = {
+  id: string;
+  paperId: string;
+  questionNumber: number;
+  questionType: "MCQ" | "MSQ" | "NAT";
+  topic: string;
+  subtopic?: string;
+  difficulty: "Foundational" | "Intermediate" | "Advanced";
+  questionMd: string;
+  options: string[];
+  correctIndex: number;
+  correctIndices?: number[];
+  natRange?: [number, number];
+  natUnit?: string;
+  explanationMd: string;
+  formulaLatex?: string;
+  sourceCitation: string;
+  isSample: boolean;
+  needsVerification: boolean;
+};
+
+export type AdminExamPaperSummary = {
+  id: string;
+  paperCode: string;
+  paperTitle: string;
+  examFamily: string;
+  discipline: string;
+  subjectName: string;
+  examYear: number | null;
+  shiftSet: string | null;
+  durationMinutes: number;
+  totalMarks: number;
+  questionCount: number;
+  isPublished: boolean;
+  updatedAt: string;
+  unverifiedCount: number;
+  questions: AdminExamQuestionRow[];
+};
+
+export async function fetchAdminExamPapers(): Promise<AdminExamPaperSummary[]> {
+  if (!isSupabaseConfigured() || !supabase) return [];
+  try {
+    const [papersRes, questionsRes] = await Promise.all([
+      supabase
+        .from("exam_papers")
+        .select("*")
+        .order("updated_at", { ascending: false }),
+      supabase
+        .from("exam_questions")
+        .select("*")
+        .order("question_number", { ascending: true }),
+    ]);
+
+    if (papersRes.error || !Array.isArray(papersRes.data)) return [];
+    const rawQuestions = Array.isArray(questionsRes.data) ? questionsRes.data : [];
+
+    const byPaper = new Map<string, AdminExamQuestionRow[]>();
+    for (const q of rawQuestions) {
+      const pid = String(q.paper_id || "");
+      const explanationMd = String(q.explanation_md || "");
+      const row: AdminExamQuestionRow = {
+        id: String(q.id),
+        paperId: pid,
+        questionNumber: Number(q.question_number || 0),
+        questionType: (q.question_type as AdminExamQuestionRow["questionType"]) || "MCQ",
+        topic: String(q.topic || "General"),
+        subtopic: q.subtopic ? String(q.subtopic) : undefined,
+        difficulty: (q.difficulty as AdminExamQuestionRow["difficulty"]) || "Intermediate",
+        questionMd: String(q.question_md || ""),
+        options: Array.isArray(q.options_json) ? q.options_json.map(String) : [],
+        correctIndex: Number(q.correct_index || 0),
+        correctIndices: Array.isArray(q.correct_indices) ? q.correct_indices.map(Number) : undefined,
+        natRange:
+          typeof q.nat_min === "number" && typeof q.nat_max === "number"
+            ? [Number(q.nat_min), Number(q.nat_max)]
+            : undefined,
+        natUnit: q.nat_unit ? String(q.nat_unit) : undefined,
+        explanationMd,
+        formulaLatex: q.formula_latex ? String(q.formula_latex) : undefined,
+        sourceCitation: String(q.source_citation || ""),
+        isSample: q.is_sample !== false,
+        needsVerification: /ANSWER NOT VERIFIED/i.test(explanationMd),
+      };
+      const list = byPaper.get(pid) || [];
+      list.push(row);
+      byPaper.set(pid, list);
+    }
+
+    return papersRes.data.map((p) => {
+      const pid = String(p.id);
+      const qs = byPaper.get(pid) || [];
+      return {
+        id: pid,
+        paperCode: String(p.paper_code || ""),
+        paperTitle: String(p.paper_title || "Untitled Paper"),
+        examFamily: String(p.exam_family || "GATE"),
+        discipline: String(p.discipline || "Engineering"),
+        subjectName: String(p.subject_name || "Core"),
+        examYear: typeof p.exam_year === "number" ? p.exam_year : null,
+        shiftSet: p.shift_set ? String(p.shift_set) : null,
+        durationMinutes: Number(p.duration_minutes || 180),
+        totalMarks: Number(p.total_marks || 100),
+        questionCount: qs.length || Number(p.question_count || 0),
+        isPublished: p.is_published === true,
+        updatedAt: String(p.updated_at || p.created_at || ""),
+        unverifiedCount: qs.filter((q) => q.needsVerification).length,
+        questions: qs,
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+
+export async function toggleExamPaperPublish(paperId: string, publish: boolean): Promise<{ ok: boolean; error?: string }> {
+  if (!isSupabaseConfigured() || !supabase) {
+    return { ok: false, error: "Supabase client is not configured." };
+  }
+  const { error } = await supabase
+    .from("exam_papers")
+    .update({ is_published: publish })
+    .eq("id", paperId);
+  if (error) return { ok: false, error: error.message };
+  return { ok: true };
+}
+
+export async function deleteAdminExamPaper(paperId: string): Promise<{ ok: boolean; error?: string }> {
+  if (!isSupabaseConfigured() || !supabase) {
+    return { ok: false, error: "Supabase client is not configured." };
+  }
+  const { error } = await supabase.from("exam_papers").delete().eq("id", paperId);
+  if (error) return { ok: false, error: error.message };
+  return { ok: true };
+}
+
+export async function adminIngestExamPaperPayload(
+  payload: Record<string, unknown>
+): Promise<{ ok: boolean; paperCode?: string; insertedQuestions?: number; error?: string }> {
+  if (!isSupabaseConfigured() || !supabase) {
+    return { ok: false, error: "Supabase client is not configured." };
+  }
+  try {
+    const { data, error } = await supabase.functions.invoke("ingest-exam-paper", {
+      body: payload,
+    });
+    if (error) {
+      return { ok: false, error: error.message || "Admin Edge ingestion failed." };
+    }
+    if (!data?.ok) {
+      return { ok: false, error: String(data?.error || "Edge ingestion rejected payload.") };
+    }
+    return {
+      ok: true,
+      paperCode: String(data.paperCode || payload.paperCode || ""),
+      insertedQuestions: Number(data.insertedQuestions || 0),
+    };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Network error during ingestion." };
+  }
+}

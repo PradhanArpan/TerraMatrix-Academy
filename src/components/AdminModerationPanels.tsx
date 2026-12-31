@@ -36,6 +36,7 @@ import {
   X,
 } from "lucide-react";
 import { Badge, ConfirmModal, InlineNotice } from "./Ui";
+import { AdminPyqPapersSection } from "./AdminPyqPapersSection";
 import { useModalAccessibility } from "../lib/useModalAccessibility";
 import {
   fetchAdminOpportunities,
@@ -1729,6 +1730,8 @@ export function AdminExamBankPanel() {
         onConfirm={confirmDeleteQuestion}
         onCancel={() => setPendingDeleteId(null)}
       />
+
+      <AdminPyqPapersSection />
 
       {/* Track Selector & Add Button */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
