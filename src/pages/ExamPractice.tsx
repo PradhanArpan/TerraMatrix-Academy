@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   ArrowUpRight,
   Award,
@@ -9,8 +10,10 @@ import {
   Clock,
   FileText,
   MessageSquareText,
+  Play,
   Search,
   Shuffle,
+  Sparkles,
   X,
 } from "lucide-react";
 import { Badge, EmptyState, Metric, PageIntro } from "../components/Ui";
@@ -68,7 +71,7 @@ export default function ExamPractice() {
   const [calendarBranch, setCalendarBranch] = useState<string>("All");
   const [calendarPhaseFilter, setCalendarPhaseFilter] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState("");
-  const [studentLogin, setStudentLogin] = useState<{ email: string; name?: string } | null>(null);
+  const [studentLogin, setStudentLogin] = useState<{ email: string; name?: string; tier?: string } | null>(null);
 
   // CBT Modal State
   const [cbtTrack, setCbtTrack] = useState<ExamTrack | null>(null);
@@ -90,18 +93,23 @@ export default function ExamPractice() {
       setTracks(nextTracks);
       setAllQuestions(nextQuestions);
     });
+    let parsedLogin: { email: string; name?: string; tier?: string } | null = null;
     const raw =
       localStorage.getItem("terramatrix_student_login") ||
       sessionStorage.getItem("terramatrix_student_login");
     if (raw) {
       try {
         const parsed = JSON.parse(raw);
-        if (parsed?.email) setStudentLogin(parsed);
+        if (parsed?.email) {
+          parsedLogin = parsed;
+          setStudentLogin(parsed);
+        }
       } catch {
         setStudentLogin(null);
       }
     }
-    setRecentAttempts(loadUserExamAttempts().slice(0, 3));
+    const scopedEmail = parsedLogin?.email || "anonymous_student@terramatrix.academy";
+    setRecentAttempts(loadUserExamAttempts(scopedEmail).slice(0, 3));
   }, []);
 
   useEffect(() => {
@@ -149,7 +157,8 @@ export default function ExamPractice() {
   }, [calendars, calendarBranch, calendarPhaseFilter, searchQuery]);
 
   const launchCbt = (track: ExamTrack) => {
-    const questions = buildExamPaperQuestions(allQuestions, track.id, track.totalQuestions || 25);
+    const requestedCount = studentLogin ? (track.totalQuestions || 25) : Math.min(16, track.totalQuestions || 16);
+    const questions = buildExamPaperQuestions(allQuestions, track.id, requestedCount);
     if (questions.length === 0) return;
 
     setCbtTrack(track);
@@ -162,6 +171,26 @@ export default function ExamPractice() {
     setIsResultOpen(false);
     setConfirmExitOpen(false);
     setIsCbtOpen(true);
+  };
+
+  const launchComprehensiveLearnerMock = () => {
+    if (!studentLogin) return;
+    const count = Math.min(50, allQuestions.length);
+    const mockTrack: ExamTrack = {
+      id: "all",
+      name: `Comprehensive Multi-Discipline CBT Mock (${count} Questions)`,
+      category: "General",
+      headCategory: "GATE (National Level)",
+      discipline: "All Engineering",
+      headline: "Learner-Exclusive Extended Mock Examination",
+      description: `Full-length ${count}-question randomized mixed mock combining MCQ, MSQ, and NAT problems.`,
+      badge: `Learner Full Mock · ${count} Qs`,
+      totalQuestions: count,
+      sampleQuestionsCount: count,
+      durationMinutes: 60,
+      topics: ["Mathematics", "Core Subjects", "Engineering Aptitude"],
+    };
+    launchCbt(mockTrack);
   };
 
   const handleResponseChange = (qId: string, next: UserQuestionResponse) => {
@@ -209,9 +238,10 @@ export default function ExamPractice() {
     const percentage = Math.round((roundedScore / cbtQuestions.length) * 100);
     const totalTimeSpent = (cbtTrack.durationMinutes || 30) * 60 - secondsRemaining;
 
+    const attemptEmail = studentLogin?.email || "anonymous_student@terramatrix.academy";
     const result: ExamAttemptResult = {
       id: `attempt_${Date.now()}`,
-      userEmail: studentLogin?.email || "anonymous_student@terramatrix.academy",
+      userEmail: attemptEmail,
       trackId: cbtTrack.id,
       topic: cbtTrack.name,
       totalQuestions: cbtQuestions.length,
@@ -223,7 +253,7 @@ export default function ExamPractice() {
     };
 
     saveUserExamAttempt(result);
-    setRecentAttempts(loadUserExamAttempts().slice(0, 3));
+    setRecentAttempts(loadUserExamAttempts(attemptEmail).slice(0, 3));
     setExamResult(result);
     setIsResultOpen(true);
   };
@@ -351,8 +381,23 @@ export default function ExamPractice() {
 
             {recentAttempts.length > 0 && (
               <div style={{ borderTop: "1px solid var(--tm3-border)", paddingTop: 14, display: "grid", gap: 6 }}>
-                <div style={{ fontSize: "0.7rem", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--tm3-text-soft)" }}>
-                  Latest Timed Attempt
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
+                  <span style={{ fontSize: "0.7rem", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--tm3-text-soft)" }}>
+                    {studentLogin ? "Your Latest Attempt" : "Guest Browser Attempt"}
+                  </span>
+                  {!studentLogin && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const existing = loadUserExamAttempts().filter((a) => a.userEmail !== "anonymous_student@terramatrix.academy");
+                        localStorage.setItem("terramatrix_exam_attempts", JSON.stringify(existing));
+                        setRecentAttempts([]);
+                      }}
+                      style={{ border: 0, background: "transparent", padding: 0, fontSize: "0.68rem", color: "var(--tm3-primary-ink)", textDecoration: "underline", cursor: "pointer" }}
+                    >
+                      Clear
+                    </button>
+                  )}
                 </div>
                 <div style={{ fontSize: "0.79rem", fontWeight: 700, color: "var(--tm3-ink)" }}>
                   {recentAttempts[0].topic}
@@ -370,6 +415,7 @@ export default function ExamPractice() {
               <FullPaperViewer
                 track={activePaperTrack}
                 questionsOverride={allQuestions.filter((q) => q.trackId === activePaperTrack.id)}
+                previewLimit={studentLogin ? undefined : 16}
                 onBack={() => setActivePaperTrack(null)}
                 onLaunchTimedCbt={launchCbt}
               />
@@ -377,6 +423,47 @@ export default function ExamPractice() {
 
             {section === "papers" && !activePaperTrack && (
               <>
+                <div
+                  className="tm3-paper-sheet"
+                  style={{
+                    background: studentLogin ? "var(--tm3-primary-soft)" : "var(--tm3-surface-muted)",
+                    border: "1px solid var(--tm3-border-strong)",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    gap: 12,
+                  }}
+                >
+                  <div style={{ display: "grid", gap: 4 }}>
+                    <span style={{ fontSize: "0.72rem", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--tm3-primary-ink)" }}>
+                      {studentLogin ? `Signed in as ${studentLogin.name || studentLogin.email}` : "Guest Quick Preview (Up to 16 Qs / Paper)"}
+                    </span>
+                    <strong style={{ fontSize: "0.96rem", color: "var(--tm3-ink)" }}>
+                      {studentLogin
+                        ? `Full-Length ${Math.min(50, allQuestions.length)}-Question Comprehensive CBT Mock Unlocked`
+                        : `Create a Free Learner Account to unlock the ${Math.min(50, allQuestions.length)}-Question Comprehensive Mock & saved scores`}
+                    </strong>
+                  </div>
+                  {studentLogin ? (
+                    <button
+                      type="button"
+                      className="tm3-button tm3-button--dark"
+                      style={{ minHeight: 38, padding: "6px 14px", fontSize: "0.8rem", whiteSpace: "nowrap" }}
+                      onClick={launchComprehensiveLearnerMock}
+                    >
+                      <Play size={14} fill="currentColor" aria-hidden="true" /> Start {Math.min(50, allQuestions.length)}-Q Full Mock (60m)
+                    </button>
+                  ) : (
+                    <Link
+                      to="/student-login?mode=free"
+                      className="tm3-button tm3-button--dark"
+                      style={{ minHeight: 38, padding: "6px 14px", fontSize: "0.8rem", whiteSpace: "nowrap" }}
+                    >
+                      <Sparkles size={14} aria-hidden="true" /> Unlock Free With Email
+                    </Link>
+                  )}
+                </div>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
                   <div>
                     <h2 style={{ margin: 0, fontSize: "1.22rem", fontWeight: 800, color: "var(--tm3-ink)" }}>

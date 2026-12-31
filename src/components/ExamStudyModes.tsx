@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -8,8 +9,10 @@ import {
   Eye,
   EyeOff,
   FileText,
+  Lock,
   Play,
   Search,
+  Sparkles,
   XCircle,
 } from "lucide-react";
 import { Badge, EmptyState } from "./Ui";
@@ -125,18 +128,22 @@ export function QuestionResponseInput({
 export function FullPaperViewer({
   track,
   questionsOverride,
+  previewLimit,
   onBack,
   onLaunchTimedCbt,
 }: {
   track: ExamTrack;
   questionsOverride?: ExamQuestion[];
+  previewLimit?: number;
   onBack: () => void;
   onLaunchTimedCbt: (track: ExamTrack) => void;
 }) {
-  const questions = useMemo(
+  const allTrackQuestions = useMemo(
     () => (questionsOverride && questionsOverride.length > 0 ? questionsOverride : loadExamQuestions(track.id)),
     [track.id, questionsOverride]
   );
+  const questions = previewLimit && previewLimit > 0 ? allTrackQuestions.slice(0, previewLimit) : allTrackQuestions;
+  const hiddenCount = Math.max(0, allTrackQuestions.length - questions.length);
   const [showAllSolutions, setShowAllSolutions] = useState(false);
   const [openSolutions, setOpenSolutions] = useState<Record<string, boolean>>({});
 
@@ -284,6 +291,32 @@ export function FullPaperViewer({
           </article>
         );
       })}
+      {hiddenCount > 0 && (
+        <div
+          className="tm3-paper-sheet"
+          style={{
+            background: "var(--tm3-primary-soft)",
+            border: "1px solid var(--tm3-border-strong)",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 12,
+          }}
+        >
+          <div>
+            <strong style={{ display: "flex", alignItems: "center", gap: 6, color: "var(--tm3-ink)" }}>
+              <Lock size={15} aria-hidden="true" /> {hiddenCount} more solved questions in this set
+            </strong>
+            <span style={{ fontSize: "0.82rem", color: "var(--tm3-text-soft)" }}>
+              Create a free Learner account with your email to read every question and unlock 50-question comprehensive mock papers.
+            </span>
+          </div>
+          <Link to="/student-login?mode=free" className="tm3-button tm3-button--dark" style={{ minHeight: 38, padding: "6px 14px", fontSize: "0.82rem" }}>
+            <Sparkles size={14} aria-hidden="true" /> Sign in Free to Unlock All
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

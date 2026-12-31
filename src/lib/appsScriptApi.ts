@@ -1304,3 +1304,62 @@ export async function askKnowledgeTutor(payload: {
     return { ok: false };
   }
 }
+
+export async function registerOrVerifyFreeLearner(payload: {
+  name: string;
+  email: string;
+  phone: string;
+  organisation?: string;
+  termsVersion: string;
+  privacyVersion: string;
+}): Promise<{ ok: boolean; email: string; phone: string; name: string; tier: "free_learner"; error?: string }> {
+  const cleanEmail = payload.email.trim().toLowerCase();
+  const cleanName = payload.name.trim();
+  const cleanPhone = payload.phone.trim();
+
+  // Save locally immediately so portal login always works smoothly
+  try {
+    const existing = readStored<Record<string, unknown>>("terramatrix_free_learners");
+    const next = [
+      { name: cleanName, email: cleanEmail, phone: cleanPhone, organisation: payload.organisation || "", updatedAt: new Date().toISOString() },
+      ...existing.filter((item) => String(item.email || "").toLowerCase() !== cleanEmail),
+    ];
+    localStorage.setItem("terramatrix_free_learners", JSON.stringify(next.slice(0, 200)));
+  } catch {
+    // ignore storage errors
+  }
+
+  void recordComplianceConsent({
+    email: cleanEmail,
+    context: "signup",
+    termsVersion: payload.termsVersion,
+    privacyVersion: payload.privacyVersion,
+    ageConfirmed13Plus: true,
+    metadata: { tier: "free_learner", organisation: payload.organisation || "" },
+  });
+
+  if (isSupabaseConfigured() && supabase) {
+    try {
+      const { data, error } = await supabase.rpc("register_free_learner", {
+        p_name: cleanName,
+        p_email: cleanEmail,
+        p_phone: cleanPhone,
+        p_organisation: payload.organisation || "",
+        p_terms_version: payload.termsVersion,
+      });
+      if (!error && data && typeof data === "object" && (data as Record<string, unknown>).ok === true) {
+        return {
+          ok: true,
+          email: cleanEmail,
+          phone: cleanPhone,
+          name: cleanName,
+          tier: "free_learner",
+        };
+      }
+    } catch {
+      // Fall through cleanly to local free learner profile
+    }
+  }
+
+  return { ok: true, email: cleanEmail, phone: cleanPhone, name: cleanName, tier: "free_learner" };
+}

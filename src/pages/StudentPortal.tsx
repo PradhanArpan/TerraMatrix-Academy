@@ -168,7 +168,7 @@ export default function StudentPortal() {
                       ? `You are currently enrolled in ${activeCourses.length} professional engineering programme${activeCourses.length === 1 ? "" : "s"}. Track your curriculum, attend scheduled sessions, and submit lab deliverables.`
                       : "Once the academy confirms your enrolment, your interactive classroom, learning vaults, and certifications will appear here."}
                   </p>
-                  {enrollments[0] && (
+                  {enrollments[0] ? (
                     <div style={{ marginTop: 20 }}>
                       <Link
                         to={`/student-classroom/${latestCourse?.id || enrollments[0].courseId}`}
@@ -177,6 +177,15 @@ export default function StudentPortal() {
                       >
                         Resume learning: {latestCourse ? deriveShortTitle(latestCourse) : enrollments[0].courseTitle}
                         <ArrowRight size={16} />
+                      </Link>
+                    </div>
+                  ) : (
+                    <div style={{ marginTop: 20, display: "flex", gap: 10, flexWrap: "wrap" }}>
+                      <Link to="/exam-prep" className="tm3-button tm3-button--lime" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                        Launch Full 50-Q Mock Exams <ArrowRight size={16} />
+                      </Link>
+                      <Link to="/knowledge-hub" className="tm3-button tm3-button--outline-light" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                        Open Knowledge Studio
                       </Link>
                     </div>
                   )}
