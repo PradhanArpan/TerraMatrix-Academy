@@ -97,7 +97,7 @@ const domains = [
     icon: Building2,
     tools: ["AutoCAD", "Revit & BIM", "SAP2000", "HEC-RAS"],
     to: "/student?category=Engineering%20Tools",
-    badge: "Core Engineering",
+    badge: "Built Systems",
   },
   {
     title: "Geospatial Intelligence",
@@ -109,8 +109,8 @@ const domains = [
     badge: "Spatial Analytics",
   },
   {
-    title: "Computational Engineering",
-    description: "Applied Python, finite element modeling, numerical methods and engineering data analytics.",
+    title: "Computational Modeling",
+    description: "Applied Python, finite element modeling, numerical methods and quantitative data science.",
     image: "/domain-computational.jpg",
     icon: Cpu,
     tools: ["Python", "NumPy & SciPy", "FEA Solvers", "Data Science"],
@@ -118,11 +118,11 @@ const domains = [
     badge: "Scientific Computing",
   },
   {
-    title: "AI for Engineers",
-    description: "Digital twins, infrastructure telemetry, automated workflows and generative engineering tools.",
+    title: "AI & Applied Systems",
+    description: "Digital twins, scientific machine learning, automated workflows and intelligent domain tools.",
     image: "/domain-ai.jpg",
     icon: BrainCircuit,
-    tools: ["Digital Twins", "Sensor AI", "Automation", "Engineering APIs"],
+    tools: ["Digital Twins", "Sensor AI", "Automation", "Scientific APIs"],
     to: "/student",
     badge: "Intelligent Systems",
   },
@@ -160,9 +160,9 @@ const engineeringTopics = [
     tone: "green",
   },
   {
-    name: "Computational Engineering & Numerical Solvers",
+    name: "Computational Modeling & Numerical Solvers",
     headline: "Scientific Python, Matrix Formulations & Optimization",
-    description: "Translating engineering governing equations into scientific computing pipelines, matrix solvers, probabilistic reliability, and sensitivity analysis.",
+    description: "Translating governing equations into scientific computing pipelines, matrix solvers, probabilistic reliability, and sensitivity analysis.",
     tools: "NumPy · SciPy · SymPy · Pandas · Monte Carlo · Python",
     code: "Scientific Computing",
     icon: FileCode,
@@ -180,11 +180,11 @@ const engineeringTopics = [
     tone: "blue",
   },
   {
-    name: "AI & Machine Learning for Physical Engineers",
-    headline: "Physics-Informed ML, Structural Health & Engineering APIs",
-    description: "Surrogate neural network models, structural health monitoring, automated calculation microservices, and AI-assisted engineering decision support.",
-    tools: "PyTorch · Scikit-Learn · Sensor IoT · Fast Engineering APIs",
-    code: "AI for Engineers",
+    name: "AI & Machine Learning for Physical Systems",
+    headline: "Physics-Informed ML, Structural Health & Scientific APIs",
+    description: "Surrogate neural network models, structural health monitoring, automated calculation microservices, and AI-assisted technical decision support.",
+    tools: "PyTorch · Scikit-Learn · Sensor IoT · Fast Domain APIs",
+    code: "AI for Applied Sciences",
     icon: BrainCircuit,
     to: "/student",
     tone: "lime",
@@ -194,7 +194,7 @@ const engineeringTopics = [
 const journey = [
   { title: "Choose a capability path", description: "Find a course, workshop or webinar aligned to your role, level and professional goal." },
   { title: "Learn with expert guidance", description: "Study through concise resources, live interaction, structured assignments and peer engagement." },
-  { title: "Apply in authentic contexts", description: "Use engineering tools, case evidence, simulations and practice tasks to build real competence." },
+  { title: "Apply in authentic contexts", description: "Use domain tools, case evidence, simulations and practice tasks to build real competence." },
   { title: "Build a verified portfolio", description: "Track progress, complete assessments and retain professional evidence of your learning journey." },
 ];
 
@@ -468,10 +468,10 @@ export default function Home() {
             <div>
               <span className="tm3-eyebrow">Competency matrix</span>
               <h2>
-                Master authentic engineering tools & standards.
+                Master authentic analytical tools, workflows & standards.
               </h2>
               <p className="tm3-tools-lead">
-                Progressive capability pathways across computational mechanics, 2D river hydrodynamics, satellite geospatial intelligence, and engineering AI.
+                Progressive capability pathways across structural & computational mechanics, hydrodynamics, satellite geospatial intelligence, and scientific AI.
               </p>
             </div>
 

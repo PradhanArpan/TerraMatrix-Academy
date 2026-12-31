@@ -609,6 +609,247 @@ print("Days to 50% consolidation (double-drained 4m clay):", time_for_consolidat
     ],
     relatedExamTrack: "gate_civil",
   },
+  {
+    slug: "statistical-inference-bayesian",
+    title: "Statistical Inference, Hypothesis Testing & Bayesian Updating",
+    discipline: "General Engineering & Applied Sciences",
+    subtitle: "Confidence Intervals, Type I/II Power Tradeoffs & Conjugate Posterior Estimation",
+    sources: ["Montgomery & Runger Applied Statistics", "Gelman Bayesian Data Analysis"],
+    briefMarkdown:
+      "Experimental measurements and model validations across science, engineering, and analytics rely on distinguishing signal from sampling noise. Hypothesis testing quantifies false-positive risk ($\\alpha$) and statistical power ($1-\\beta$), whereas Bayesian updating treats prior beliefs as probability distributions updated linearly on log-odds or conjugate parameters as data arrive.",
+    studyGuideSections: [
+      {
+        heading: "Core Governing Logic",
+        bullets: [
+          "Standard error of the sample mean decreases with sample size as $SE = s / \\sqrt{n}$, meaning cutting interval width in half requires $4\\times$ as many samples.",
+          "A p-value measures $P(\\text{data as extreme or more} \\mid H_0)$, NOT $P(H_0 \\text{ is true} \\mid \\text{data})$.",
+          "By Bayes' theorem, $\\text{Posterior} \\propto \\text{Likelihood} \\times \\text{Prior}$; Beta priors update analytically for Binomial success-failure experiments.",
+        ],
+      },
+      {
+        heading: "High-Frequency Analytical Traps",
+        bullets: [
+          "Trap 1: Interpreting statistical significance ($p < 0.05$) as practical effect size when $n$ is huge.",
+          "Trap 2: Multiple-comparison p-hacking — testing 20 hypotheses at $\\alpha = 0.05$ yields a $1 - 0.95^{20} \\approx 64\\%$ chance of at least one false positive without Bonferroni/FDR adjustment.",
+          "Trap 3: Confusing standard deviation ($\\sigma$) of raw data with standard error ($\\sigma/\\sqrt{n}$) of an estimator.",
+        ],
+      },
+    ],
+    diagramNodes: [
+      {
+        id: "sample",
+        label: "Sample & Prior Design",
+        role: "Data Collection",
+        x: 16,
+        y: 28,
+        detail: "Select sample size n, randomization protocol, and null/alternative hypotheses before collecting observations.",
+      },
+      {
+        id: "stat",
+        label: "Test Statistic & SE",
+        role: "Scale Normalization",
+        x: 50,
+        y: 28,
+        detail: "Normalize signal against noise: t = (x̄ − μ₀) / (s / √n) with ν = n − 1 degrees of freedom.",
+      },
+      {
+        id: "decision",
+        label: "CI, p-Value & Power",
+        role: "Frequentist Decision",
+        x: 84,
+        y: 28,
+        detail: "Evaluate confidence interval width and α vs β risk rather than binary accept/reject cutoffs alone.",
+      },
+      {
+        id: "bayes",
+        label: "Posterior Updating",
+        role: "Bayesian Synthesis",
+        x: 50,
+        y: 74,
+        detail: "Combine prior distribution Beta(α₀, β₀) with k successes in n trials -> Beta(α₀ + k, β₀ + n − k).",
+      },
+    ],
+    diagramEdges: [
+      { from: "sample", to: "stat", label: "s / √n" },
+      { from: "stat", to: "decision", label: "cdf tail" },
+      { from: "sample", to: "bayes", label: "prior + k/n" },
+      { from: "bayes", to: "decision", label: "credible interval" },
+    ],
+    formulaCards: [
+      {
+        label: "One-Sample t-Statistic",
+        latex: "$$t = \\frac{\\bar{x} - \\mu_0}{s / \\sqrt{n}}$$",
+        units: "Dimensionless",
+        note: "Follows Student-t distribution with n−1 degrees of freedom for normal populations with unknown σ.",
+      },
+      {
+        label: "Beta-Binomial Conjugate Posterior",
+        latex: "$$\\alpha_{\\text{post}} = \\alpha_0 + k,\\quad \\beta_{\\text{post}} = \\beta_0 + (n - k)$$",
+        units: "Pseudo-counts",
+        note: "Posterior mean equals (α₀ + k) / (α₀ + β₀ + n).",
+      },
+    ],
+    codeSnippet: {
+      language: "python",
+      title: "Power, Confidence Interval & Beta Posterior Check",
+      code: `import math
+
+def mean_ci_95(x_bar: float, s: float, n: int, t_crit: float = 2.093) -> tuple[float, float]:
+    margin = t_crit * (s / math.sqrt(n))
+    return (round(x_bar - margin, 4), round(x_bar + margin, 4))
+
+def beta_posterior(alpha0: float, beta0: float, k: int, n: int) -> dict[str, float]:
+    a_post = alpha0 + k
+    b_post = beta0 + (n - k)
+    return {"alpha": a_post, "beta": b_post, "mean": round(a_post / (a_post + b_post), 4)}
+
+print("95% CI:", mean_ci_95(52.4, 6.2, 20))
+print("Posterior:", beta_posterior(2, 2, 18, 25))`,
+    },
+    flashcards: [
+      {
+        front: "To shrink the margin of error of a 95% confidence interval by half, by what factor must sample size n increase?",
+        back: "By 4×, because margin of error is proportional to 1 / √n.",
+      },
+      {
+        front: "Does p = 0.03 mean there is a 3% probability that the null hypothesis H0 is true?",
+        back: "No. It means if H0 were true, a test statistic at least this extreme would occur in 3% of repeated experiments.",
+      },
+    ],
+    quickCheck: [
+      {
+        question: "Starting from a uniform prior Beta(1, 1), you observe 7 successes in 10 independent trials. What is the posterior mean?",
+        options: ["0.50", "0.67", "0.70", "0.75"],
+        correctIndex: 1,
+        explanation: "Posterior parameters are α = 1 + 7 = 8, β = 1 + 3 = 4; posterior mean = 8 / (8 + 4) = 8 / 12 ≈ 0.67.",
+      },
+    ],
+    suggestedQuestions: [
+      "What is the difference between p-value and posterior probability?",
+      "Why does halving confidence interval width need 4x samples?",
+    ],
+    relatedExamTrack: "aptitude_verbal",
+  },
+  {
+    slug: "thermodynamics-energy-carnot",
+    title: "Thermodynamics, Energy Balances & Carnot Limits",
+    discipline: "Mechanical & Aerospace",
+    subtitle: "First Law Control Volumes, Entropy Generation & Second-Law Reversible Bounds",
+    sources: ["Cengel & Boles Thermodynamics", "Moran & Shapiro Principles of Thermal Engineering"],
+    briefMarkdown:
+      "Every physical conversion system—from power turbines and heat pumps to battery packs and atmospheric engines—must satisfy both the First Law (conservation of energy) and the Second Law (entropy never decreases in an isolated system). Ideal Carnot efficiency establishes an absolute ceiling determined solely by absolute reservoir temperatures.",
+    studyGuideSections: [
+      {
+        heading: "Core Governing Logic",
+        bullets: [
+          "Steady-Flow Energy Equation (SFEE) tracks heat rate $\\dot{Q}$, shaft work $\\dot{W}_s$, enthalpy $h$, kinetic energy $V^2/2$, and potential energy $gz$.",
+          "Reversible Carnot heat-engine efficiency $\\eta_{\\max} = 1 - T_L / T_H$ requires reservoir temperatures strictly in Kelvin.",
+          "Real machines exhibit irreversibilities (friction, finite $\\Delta T$ heat transfer, unrestrained expansion) quantified by entropy generation $\\dot{S}_{\\text{gen}} = \\dot{W}_{\\text{lost}}/T_0 > 0$.",
+        ],
+      },
+      {
+        heading: "High-Frequency Conceptual Traps",
+        bullets: [
+          "Trap 1: Substituting °C directly into $1 - T_L/T_H$ instead of converting to absolute Kelvin ($T_K = T_C + 273.15$).",
+          "Trap 2: Confusing adiabatic ($\\delta Q = 0$) with isentropic ($ds = 0$); a process is isentropic only if BOTH adiabatic and reversible.",
+          "Trap 3: Applying $C_p - C_v = R$ to incompressible liquids or solids where $C_p \\approx C_v$.",
+        ],
+      },
+    ],
+    diagramNodes: [
+      {
+        id: "reservoirs",
+        label: "Hot & Cold Reservoirs (TH, TL)",
+        role: "Boundary Conditions",
+        x: 18,
+        y: 28,
+        detail: "Source temperature TH and sink temperature TL (in Kelvin) cap theoretical work extraction.",
+      },
+      {
+        id: "sfee",
+        label: "Control-Volume 1st Law",
+        role: "Energy Conservation",
+        x: 50,
+        y: 28,
+        detail: "Q̇ − Ẇ = Σ ṁ_out(h + V²/2 + gz) − Σ ṁ_in(h + V²/2 + gz).",
+      },
+      {
+        id: "entropy",
+        label: "Entropy Generation Sgen",
+        role: "2nd Law Irreversibility",
+        x: 84,
+        y: 28,
+        detail: "Sgen ≥ 0 measures lost work potential (Gouy-Stodola theorem: W_lost = T₀ Sgen).",
+      },
+      {
+        id: "carnot",
+        label: "Carnot Efficiency Bound",
+        role: "Theoretical Ceiling",
+        x: 50,
+        y: 74,
+        detail: "η_th ≤ 1 − TL/TH for engines; COP_R ≤ TL/(TH − TL) for refrigerators.",
+      },
+    ],
+    diagramEdges: [
+      { from: "reservoirs", to: "sfee", label: "Q̇_in, Q̇_out" },
+      { from: "sfee", to: "entropy", label: "losses" },
+      { from: "reservoirs", to: "carnot", label: "1 − TL/TH" },
+      { from: "entropy", to: "carnot", label: "Sgen → 0 limit" },
+    ],
+    formulaCards: [
+      {
+        label: "Carnot Heat-Engine Efficiency",
+        latex: "$$\\eta_{\\text{Carnot}} = 1 - \\frac{T_L}{T_H}$$",
+        units: "Dimensionless (T in K)",
+        note: "Requires absolute temperatures in Kelvin (or Rankine).",
+      },
+      {
+        label: "Steady-Flow Enthalpy Work (Turbine)",
+        latex: "$$\\dot{W}_{\\text{actual}} = \\eta_T \\dot{m} (h_1 - h_{2s})$$",
+        units: "W (J/s)",
+        note: "Isentropic efficiency ηT compares actual enthalpy drop against reversible adiabatic expansion.",
+      },
+    ],
+    codeSnippet: {
+      language: "python",
+      title: "Carnot Limit & Refrigerator COP Calculator",
+      code: `def carnot_metrics(t_hot_c: float, t_cold_c: float) -> dict[str, float]:
+    th = t_hot_c + 273.15
+    tl = t_cold_c + 273.15
+    eta_max = 1.0 - (tl / th)
+    cop_fridge = tl / (th - tl)
+    cop_heatpump = th / (th - tl)
+    return {
+        "eta_carnot_pct": round(eta_max * 100, 2),
+        "cop_refrigerator": round(cop_fridge, 2),
+        "cop_heatpump": round(cop_heatpump, 2),
+    }
+
+print(carnot_metrics(627.0, 27.0))`,
+    },
+    flashcards: [
+      {
+        front: "Is every adiabatic process automatically isentropic?",
+        back: "No. Irreversible adiabatic processes (like throttling valves or shock waves) generate entropy, so Δs > 0.",
+      },
+      {
+        front: "How are reversible heat-pump COP and refrigerator COP related between the same two reservoirs?",
+        back: "COP_HP = COP_R + 1 because Q_H = Q_L + W_net.",
+      },
+    ],
+    quickCheck: [
+      {
+        question: "What is the maximum theoretical thermal efficiency of a heat engine operating between 627 °C and 27 °C?",
+        options: ["33.3%", "52.8%", "66.7%", "95.7%"],
+        correctIndex: 2,
+        explanation: "TH = 627 + 273 = 900 K, TL = 27 + 273 = 300 K. η_max = 1 − 300/900 = 2/3 = 66.7%.",
+      },
+    ],
+    suggestedQuestions: [
+      "Why is an adiabatic process not always isentropic?",
+      "Explain the Carnot limit vs real turbine efficiency",
+    ],
+  },
 ];
 
 export type TutorContextSnippet = {

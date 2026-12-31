@@ -113,7 +113,12 @@ export function TopicStudioWorkspace({
             role: "assistant",
             text: answerText,
             citations: remote.citations,
-            modeLabel: remote.mode === "gemini-grounded" ? "Gemini Grounded RAG" : "Verified Reference Match",
+            modeLabel:
+              remote.mode === "openai-compatible"
+                ? "AI Grounded Tutor"
+                : remote.mode === "gemini-grounded"
+                ? "Gemini Grounded RAG"
+                : "Verified Reference Match",
           },
         ]);
       } else {

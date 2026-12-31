@@ -7,6 +7,7 @@ import {
   Eye,
   FileJson,
   FileUp,
+  Pencil,
   RefreshCw,
   Trash2,
   Workflow,
@@ -18,6 +19,7 @@ import {
   deleteAdminExamPaper,
   fetchAdminExamPapers,
   toggleExamPaperPublish,
+  updateAdminExamQuestion,
   type AdminExamPaperSummary,
 } from "../lib/appsScriptApi";
 
@@ -82,6 +84,22 @@ export function AdminPyqPapersSection() {
   const [showJsonImporter, setShowJsonImporter] = useState(false);
   const [jsonText, setJsonText] = useState("");
   const [ingesting, setIngesting] = useState(false);
+  const [editingQuestionId, setEditingQuestionId] = useState<string | null>(null);
+  const [savingQuestion, setSavingQuestion] = useState(false);
+  const [editDraft, setEditDraft] = useState<{
+    questionType: "MCQ" | "MSQ" | "NAT";
+    topic: string;
+    difficulty: "Foundational" | "Intermediate" | "Advanced";
+    questionMd: string;
+    options: [string, string, string, string];
+    correctIndex: number;
+    correctIndices: number[];
+    natMin: string;
+    natMax: string;
+    natUnit: string;
+    explanationMd: string;
+    sourceCitation: string;
+  } | null>(null);
 
   const refreshPapers = useCallback(async () => {
     setLoading(true);
@@ -188,6 +206,68 @@ export function AdminPyqPapersSection() {
     });
     setJsonText("");
     setShowJsonImporter(false);
+    await refreshPapers();
+  };
+
+  const startEditingQuestion = (q: AdminExamPaperSummary["questions"][number]) => {
+    setEditingQuestionId(q.id);
+    setEditDraft({
+      questionType: q.questionType,
+      topic: q.topic,
+      difficulty: q.difficulty,
+      questionMd: q.questionMd,
+      options: [q.options[0] || "", q.options[1] || "", q.options[2] || "", q.options[3] || ""],
+      correctIndex: q.correctIndex,
+      correctIndices: Array.isArray(q.correctIndices) ? q.correctIndices : [0],
+      natMin: q.natRange ? String(q.natRange[0]) : "",
+      natMax: q.natRange ? String(q.natRange[1]) : "",
+      natUnit: q.natUnit || "",
+      explanationMd: q.explanationMd,
+      sourceCitation: q.sourceCitation,
+    });
+  };
+
+  const handleSaveEditedQuestion = async () => {
+    if (!editingQuestionId || !editDraft) return;
+    if (!editDraft.questionMd.trim()) {
+      setNotice({ message: "Question prompt text cannot be empty.", tone: "error" });
+      return;
+    }
+    const cleanOptions = editDraft.options.map((o) => o.trim()).filter(Boolean);
+    const natMinNum = Number(editDraft.natMin);
+    const natMaxNum = Number(editDraft.natMax);
+    const natRange: [number, number] | undefined =
+      editDraft.questionType === "NAT" && !Number.isNaN(natMinNum) && !Number.isNaN(natMaxNum)
+        ? [Math.min(natMinNum, natMaxNum), Math.max(natMinNum, natMaxNum)]
+        : undefined;
+
+    setSavingQuestion(true);
+    const res = await updateAdminExamQuestion(editingQuestionId, {
+      questionType: editDraft.questionType,
+      topic: editDraft.topic,
+      difficulty: editDraft.difficulty,
+      questionMd: editDraft.questionMd,
+      options: cleanOptions,
+      correctIndex: editDraft.correctIndex,
+      correctIndices: editDraft.correctIndices,
+      natRange,
+      natUnit: editDraft.natUnit,
+      explanationMd: editDraft.explanationMd,
+      sourceCitation: editDraft.sourceCitation,
+    });
+    setSavingQuestion(false);
+
+    if (!res.ok) {
+      setNotice({
+        message: res.error || "Failed to update question in Supabase. Ensure Admin login is active.",
+        tone: "error",
+      });
+      return;
+    }
+
+    setEditingQuestionId(null);
+    setEditDraft(null);
+    setNotice({ message: "Question updated in Supabase.", tone: "success" });
     await refreshPapers();
   };
 
@@ -483,12 +563,214 @@ export function AdminPyqPapersSection() {
                           gap: 6,
                         }}
                       >
-                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-                          <Badge tone="blue">Q{q.questionNumber}</Badge>
-                          <Badge>{q.questionType}</Badge>
-                          <Badge>{q.topic}</Badge>
-                          {q.needsVerification && <Badge tone="live">ANSWER NOT VERIFIED</Badge>}
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+                          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                            <Badge tone="blue">Q{q.questionNumber}</Badge>
+                            <Badge>{q.questionType}</Badge>
+                            <Badge>{q.topic}</Badge>
+                            {q.needsVerification && <Badge tone="live">ANSWER NOT VERIFIED</Badge>}
+                          </div>
+                          <button
+                            type="button"
+                            className="tm3-button tm3-button--outline"
+                            style={{ fontSize: "0.72rem", minHeight: 26, padding: "2px 10px" }}
+                            onClick={() =>
+                              editingQuestionId === q.id
+                                ? (setEditingQuestionId(null), setEditDraft(null))
+                                : startEditingQuestion(q)
+                            }
+                          >
+                            <Pencil size={12} aria-hidden="true" /> {editingQuestionId === q.id ? "Close Edit" : "Edit Question"}
+                          </button>
                         </div>
+                        {editingQuestionId === q.id && editDraft ? (
+                          <div
+                            style={{
+                              padding: 12,
+                              borderRadius: 10,
+                              background: "var(--tm3-surface-muted)",
+                              border: "1px solid var(--tm3-border-strong)",
+                              display: "grid",
+                              gap: 10,
+                            }}
+                          >
+                            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 8 }}>
+                              <label className="tm3-field">
+                                <span>Type</span>
+                                <select
+                                  value={editDraft.questionType}
+                                  onChange={(e) =>
+                                    setEditDraft({
+                                      ...editDraft,
+                                      questionType: e.target.value as "MCQ" | "MSQ" | "NAT",
+                                    })
+                                  }
+                                >
+                                  <option value="MCQ">MCQ</option>
+                                  <option value="MSQ">MSQ</option>
+                                  <option value="NAT">NAT</option>
+                                </select>
+                              </label>
+                              <label className="tm3-field">
+                                <span>Topic</span>
+                                <input
+                                  value={editDraft.topic}
+                                  onChange={(e) => setEditDraft({ ...editDraft, topic: e.target.value })}
+                                />
+                              </label>
+                              <label className="tm3-field">
+                                <span>Difficulty</span>
+                                <select
+                                  value={editDraft.difficulty}
+                                  onChange={(e) =>
+                                    setEditDraft({
+                                      ...editDraft,
+                                      difficulty: e.target.value as "Foundational" | "Intermediate" | "Advanced",
+                                    })
+                                  }
+                                >
+                                  <option value="Foundational">Foundational</option>
+                                  <option value="Intermediate">Intermediate</option>
+                                  <option value="Advanced">Advanced</option>
+                                </select>
+                              </label>
+                              <label className="tm3-field">
+                                <span>Source Citation</span>
+                                <input
+                                  value={editDraft.sourceCitation}
+                                  onChange={(e) => setEditDraft({ ...editDraft, sourceCitation: e.target.value })}
+                                />
+                              </label>
+                            </div>
+
+                            <label className="tm3-field">
+                              <span>Question (Markdown + KaTeX `$...$`)</span>
+                              <textarea
+                                rows={3}
+                                value={editDraft.questionMd}
+                                onChange={(e) => setEditDraft({ ...editDraft, questionMd: e.target.value })}
+                              />
+                            </label>
+
+                            {editDraft.questionType !== "NAT" ? (
+                              <div style={{ display: "grid", gap: 8 }}>
+                                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 8 }}>
+                                  {editDraft.options.map((optVal, optIdx) => (
+                                    <label key={optIdx} className="tm3-field">
+                                      <span>Option {String.fromCharCode(65 + optIdx)}</span>
+                                      <input
+                                        value={optVal}
+                                        onChange={(e) => {
+                                          const nextOpts = [...editDraft.options] as [string, string, string, string];
+                                          nextOpts[optIdx] = e.target.value;
+                                          setEditDraft({ ...editDraft, options: nextOpts });
+                                        }}
+                                      />
+                                    </label>
+                                  ))}
+                                </div>
+                                {editDraft.questionType === "MCQ" ? (
+                                  <label className="tm3-field" style={{ maxWidth: 220 }}>
+                                    <span>Correct Option</span>
+                                    <select
+                                      value={editDraft.correctIndex}
+                                      onChange={(e) => setEditDraft({ ...editDraft, correctIndex: Number(e.target.value) })}
+                                    >
+                                      {[0, 1, 2, 3].map((i) => (
+                                        <option key={i} value={i}>
+                                          Option {String.fromCharCode(65 + i)}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </label>
+                                ) : (
+                                  <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center", fontSize: "0.78rem" }}>
+                                    <strong>Correct MSQ Options:</strong>
+                                    {[0, 1, 2, 3].map((i) => {
+                                      const checked = editDraft.correctIndices.includes(i);
+                                      return (
+                                        <label key={i} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                                          <input
+                                            type="checkbox"
+                                            checked={checked}
+                                            onChange={() => {
+                                              const next = checked
+                                                ? editDraft.correctIndices.filter((x) => x !== i)
+                                                : [...editDraft.correctIndices, i].sort((a, b) => a - b);
+                                              setEditDraft({ ...editDraft, correctIndices: next });
+                                            }}
+                                          />
+                                          Option {String.fromCharCode(65 + i)}
+                                        </label>
+                                      );
+                                    })}
+                                  </div>
+                                )}
+                              </div>
+                            ) : (
+                              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 8 }}>
+                                <label className="tm3-field">
+                                  <span>NAT Min</span>
+                                  <input
+                                    type="number"
+                                    step="any"
+                                    value={editDraft.natMin}
+                                    onChange={(e) => setEditDraft({ ...editDraft, natMin: e.target.value })}
+                                  />
+                                </label>
+                                <label className="tm3-field">
+                                  <span>NAT Max</span>
+                                  <input
+                                    type="number"
+                                    step="any"
+                                    value={editDraft.natMax}
+                                    onChange={(e) => setEditDraft({ ...editDraft, natMax: e.target.value })}
+                                  />
+                                </label>
+                                <label className="tm3-field">
+                                  <span>Unit (Optional)</span>
+                                  <input
+                                    value={editDraft.natUnit}
+                                    onChange={(e) => setEditDraft({ ...editDraft, natUnit: e.target.value })}
+                                  />
+                                </label>
+                              </div>
+                            )}
+
+                            <label className="tm3-field">
+                              <span>Explanation / Official Key Proof</span>
+                              <textarea
+                                rows={2}
+                                value={editDraft.explanationMd}
+                                onChange={(e) => setEditDraft({ ...editDraft, explanationMd: e.target.value })}
+                              />
+                            </label>
+
+                            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+                              <button
+                                type="button"
+                                className="tm3-button tm3-button--outline"
+                                style={{ fontSize: "0.74rem", minHeight: 30, padding: "4px 12px" }}
+                                onClick={() => {
+                                  setEditingQuestionId(null);
+                                  setEditDraft(null);
+                                }}
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                type="button"
+                                className="tm3-button tm3-button--dark"
+                                style={{ fontSize: "0.74rem", minHeight: 30, padding: "4px 14px" }}
+                                disabled={savingQuestion}
+                                onClick={() => void handleSaveEditedQuestion()}
+                              >
+                                {savingQuestion ? "Saving..." : "Save Question to Cloud"}
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <>
                         <div style={{ fontSize: "0.86rem", color: "var(--tm3-ink)", lineHeight: 1.5 }}>
                           <MathText text={q.questionMd} />
                         </div>
@@ -524,6 +806,8 @@ export function AdminPyqPapersSection() {
                           <strong>Explanation:</strong> <MathText text={q.explanationMd} />{" "}
                           {q.sourceCitation && <span>({q.sourceCitation})</span>}
                         </div>
+                          </>
+                        )}
                       </div>
                     ))}
                   </div>

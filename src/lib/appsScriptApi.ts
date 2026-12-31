@@ -1499,6 +1499,47 @@ export async function deleteAdminExamPaper(paperId: string): Promise<{ ok: boole
   return { ok: true };
 }
 
+export async function updateAdminExamQuestion(
+  questionId: string,
+  patch: {
+    questionType: "MCQ" | "MSQ" | "NAT";
+    topic: string;
+    difficulty: "Foundational" | "Intermediate" | "Advanced";
+    questionMd: string;
+    options: string[];
+    correctIndex: number;
+    correctIndices?: number[];
+    natRange?: [number, number];
+    natUnit?: string;
+    explanationMd: string;
+    sourceCitation: string;
+  }
+): Promise<{ ok: boolean; error?: string }> {
+  if (!isSupabaseConfigured() || !supabase) {
+    return { ok: false, error: "Supabase client is not configured." };
+  }
+  const { error } = await supabase
+    .from("exam_questions")
+    .update({
+      question_type: patch.questionType,
+      topic: patch.topic.trim() || "General",
+      difficulty: patch.difficulty,
+      question_md: patch.questionMd.trim(),
+      options_json: patch.questionType === "NAT" ? [] : patch.options,
+      correct_index: patch.questionType === "MCQ" ? patch.correctIndex : 0,
+      correct_indices:
+        patch.questionType === "MSQ" && Array.isArray(patch.correctIndices) ? patch.correctIndices : null,
+      nat_min: patch.questionType === "NAT" && patch.natRange ? patch.natRange[0] : null,
+      nat_max: patch.questionType === "NAT" && patch.natRange ? patch.natRange[1] : null,
+      nat_unit: patch.questionType === "NAT" ? patch.natUnit?.trim() || null : null,
+      explanation_md: patch.explanationMd.trim() || "Verified solution provided by TerraMatrix Academy.",
+      source_citation: patch.sourceCitation.trim() || null,
+    })
+    .eq("id", questionId);
+  if (error) return { ok: false, error: error.message };
+  return { ok: true };
+}
+
 export async function adminIngestExamPaperPayload(
   payload: Record<string, unknown>
 ): Promise<{ ok: boolean; paperCode?: string; insertedQuestions?: number; error?: string }> {
