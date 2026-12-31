@@ -37,7 +37,7 @@ export default function AdminLogin() {
           <h2>Open the admin workspace</h2>
           <p>Enter the administrator access password.</p>
           <label className="tm3-field">Admin password
-            <span style={{ position: "relative", display: "block" }}><KeyRound size={18} style={{ position: "absolute", left: 14, top: 15, color: "var(--tm3-subtle)" }} /><input type="password" value={password} onChange={(event) => { setPassword(event.target.value); setError(""); }} onKeyDown={(event) => { if (event.key === "Enter" && !submitting) void login(); }} autoFocus style={{ paddingLeft: 43 }} placeholder="Enter password" /></span>
+            <span style={{ position: "relative", display: "block" }}><KeyRound size={18} style={{ position: "absolute", left: 14, top: 15, color: "var(--tm3-subtle)" }} aria-hidden="true" /><input type="password" value={password} onChange={(event) => { setPassword(event.target.value); setError(""); }} onKeyDown={(event) => { if (event.key === "Enter" && !submitting) void login(); }} style={{ paddingLeft: 43 }} placeholder="Enter password" /></span>
           </label>
           {error && <div className="tm3-error" style={{ padding: 12, borderRadius: 12, background: "var(--tm3-danger-soft)" }}>{error}</div>}
           <button className="tm3-button tm3-button--dark" type="button" onClick={() => void login()} disabled={submitting}><ShieldCheck size={18} /> {submitting ? "Verifying…" : "Enter workspace"}<ArrowRight size={17} /></button>

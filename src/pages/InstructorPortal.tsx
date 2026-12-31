@@ -34,6 +34,7 @@ import {
 import logo from "../assets/terramatrix-logo.png";
 import heroImage from "../assets/hero-dam.jpg";
 import { Badge, EmptyState } from "../components/Ui";
+import { useModalAccessibility } from "../lib/useModalAccessibility";
 import { deriveShortTitle, formatDate, loadCourses, loadInstructors, normalizePublicAssetPath, type Course, type Instructor } from "../lib/catalogData";
 import {
   STATISTICS_MOOC_CURRICULUM,
@@ -273,7 +274,7 @@ export default function InstructorPortal() {
         </header>
 
         <div className="tm3-workspace-content">
-          {notice && <div className="tm3-notice"><CheckCircle2 size={18} /><span>{notice}</span><button type="button" onClick={() => setNotice("")}>×</button></div>}
+          {notice && <div className="tm3-notice" role="status"><CheckCircle2 size={18} aria-hidden="true" /><span>{notice}</span><button type="button" onClick={() => setNotice("")} aria-label="Dismiss notice">×</button></div>}
 
           {view === "home" && !selectedCourse && <InstructorHome courses={courses} enrollments={enrollments} submissions={submissions} totalStudents={totalStudents} onOpen={openCourse} />}
           {view === "calendar" && !selectedCourse && <InstructorCalendar courses={courses} schedules={schedules} onOpen={openCourse} />}
@@ -355,11 +356,11 @@ function InstructorCalendar({ courses, schedules, onOpen }: { courses: Course[];
 }
 
 function CourseStream({ items, schedules, course, onCreate, onDelete }: { items: ClassworkItem[]; schedules: Schedule[]; course: Course; onCreate: () => void; onDelete: (id: number) => void }) {
-  return <div className="tm3-instructor-two-col"><section className="tm3-dashboard-section"><div className="tm3-dashboard-section__head"><h2>Class stream</h2><button type="button" onClick={onCreate}>Post update</button></div><div className="tm3-stream-list">{items.length ? items.map((item) => { const meta = typeMeta[item.type]; const Icon = meta.icon; return <article className="tm3-stream-item tm3-stream-item--admin" key={item.id}><span><Icon size={20} /></span><div><small>{item.postedAt}</small><h3>{item.title}</h3><p>{item.instructions}</p>{item.link && <a href={item.link} target="_blank" rel="noreferrer">Open link</a>}</div><button type="button" onClick={() => onDelete(item.id)}><X size={16} /></button></article>; }) : <EmptyState title="Start the conversation" description="Announcements and recordings help learners stay oriented between classes." actionLabel="Create announcement" onAction={onCreate} />}</div></section><aside className="tm3-dashboard-section"><div className="tm3-dashboard-section__head"><h2>Class schedule</h2></div>{schedules.length ? <div className="tm3-mini-agenda">{schedules.slice(0, 6).map((item) => <div key={item.id}><CalendarDays size={17} /><span><strong>{item.note || "Live class"}</strong><small>{formatDate(item.date)} · {item.time}</small></span></div>)}</div> : <p className="tm3-muted-copy">No classes are scheduled yet.</p>}{course.onlineSessionLink && <a className="tm3-button tm3-button--dark tm3-full-button" href={course.onlineSessionLink} target="_blank" rel="noreferrer"><Video size={16} /> Open meeting room</a>}</aside></div>;
+  return <div className="tm3-instructor-two-col"><section className="tm3-dashboard-section"><div className="tm3-dashboard-section__head"><h2>Class stream</h2><button type="button" onClick={onCreate}>Post update</button></div><div className="tm3-stream-list">{items.length ? items.map((item) => { const meta = typeMeta[item.type]; const Icon = meta.icon; return <article className="tm3-stream-item tm3-stream-item--admin" key={item.id}><span><Icon size={20} aria-hidden="true" /></span><div><small>{item.postedAt}</small><h3>{item.title}</h3><p>{item.instructions}</p>{item.link && <a href={item.link} target="_blank" rel="noreferrer">Open link</a>}</div><button type="button" onClick={() => onDelete(item.id)} aria-label={`Delete ${item.title}`}><X size={16} aria-hidden="true" /></button></article>; }) : <EmptyState title="Start the conversation" description="Announcements and recordings help learners stay oriented between classes." actionLabel="Create announcement" onAction={onCreate} />}</div></section><aside className="tm3-dashboard-section"><div className="tm3-dashboard-section__head"><h2>Class schedule</h2></div>{schedules.length ? <div className="tm3-mini-agenda">{schedules.slice(0, 6).map((item) => <div key={item.id}><CalendarDays size={17} aria-hidden="true" /><span><strong>{item.note || "Live class"}</strong><small>{formatDate(item.date)} · {item.time}</small></span></div>)}</div> : <p className="tm3-muted-copy">No classes are scheduled yet.</p>}{course.onlineSessionLink && <a className="tm3-button tm3-button--dark tm3-full-button" href={course.onlineSessionLink} target="_blank" rel="noreferrer"><Video size={16} aria-hidden="true" /> Open meeting room</a>}</aside></div>;
 }
 
 function CourseClasswork({ items, submissions, onCreate, onDelete }: { items: ClassworkItem[]; submissions: Submission[]; onCreate: () => void; onDelete: (id: number) => void }) {
-  return <section className="tm3-dashboard-section tm3-dashboard-section--wide"><div className="tm3-dashboard-section__head"><div><span className="tm3-eyebrow">Learning design</span><h2>Classwork and resources</h2></div><button type="button" onClick={onCreate}>Create classwork</button></div>{items.length ? <div className="tm3-classwork-list">{items.map((item) => { const meta = typeMeta[item.type]; const Icon = meta.icon; const count = submissions.filter((submission) => submission.itemId === item.id).length; return <article className="tm3-classwork-card" key={item.id}><div className="tm3-classwork-card__head"><span className={`tm3-resource-icon tm3-resource-icon--${meta.tone}`}><Icon size={20} /></span><div><Badge tone={meta.tone}>{meta.label}</Badge><h3>{item.title}</h3><small>{item.dueDate ? `Due ${formatDate(item.dueDate)}` : item.postedAt}</small></div><button className="tm3-icon-delete" type="button" onClick={() => onDelete(item.id)}><X size={16} /></button></div>{item.instructions && <p>{item.instructions}</p>}<div className="tm3-classwork-card__links"><span><Users size={16} /> {item.type === "assignment" ? `${count} submissions` : "Published to class"}</span>{item.link && <a href={item.link} target="_blank" rel="noreferrer">Open resource</a>}</div></article>; })}</div> : <EmptyState title="No classwork yet" description="Create an assignment, material, external link or recording for this programme." actionLabel="Create classwork" onAction={onCreate} />}</section>;
+  return <section className="tm3-dashboard-section tm3-dashboard-section--wide"><div className="tm3-dashboard-section__head"><div><span className="tm3-eyebrow">Learning design</span><h2>Classwork and resources</h2></div><button type="button" onClick={onCreate}>Create classwork</button></div>{items.length ? <div className="tm3-classwork-list">{items.map((item) => { const meta = typeMeta[item.type]; const Icon = meta.icon; const count = submissions.filter((submission) => submission.itemId === item.id).length; return <article className="tm3-classwork-card" key={item.id}><div className="tm3-classwork-card__head"><span className={`tm3-resource-icon tm3-resource-icon--${meta.tone}`}><Icon size={20} aria-hidden="true" /></span><div><Badge tone={meta.tone}>{meta.label}</Badge><h3>{item.title}</h3><small>{item.dueDate ? `Due ${formatDate(item.dueDate)}` : item.postedAt}</small></div><button className="tm3-icon-delete" type="button" onClick={() => onDelete(item.id)} aria-label={`Delete ${item.title}`}><X size={16} aria-hidden="true" /></button></div>{item.instructions && <p>{item.instructions}</p>}<div className="tm3-classwork-card__links"><span><Users size={16} aria-hidden="true" /> {item.type === "assignment" ? `${count} submissions` : "Published to class"}</span>{item.link && <a href={item.link} target="_blank" rel="noreferrer">Open resource</a>}</div></article>; })}</div> : <EmptyState title="No classwork yet" description="Create an assignment, material, external link or recording for this programme." actionLabel="Create classwork" onAction={onCreate} />}</section>;
 }
 
 function CoursePeople({ students, attendance }: { students: Enrollment[]; attendance: Attendance[] }) {
@@ -376,11 +377,13 @@ function CourseAnalytics({ students, items, submissions, attendance, completionR
 function AnalyticsBar({ label, value }: { label: string; value: number }) { return <div><span><strong>{label}</strong><b>{value}%</b></span><div><i style={{ width: `${value}%` }} /></div></div>; }
 
 function ComposerModal({ draft, setDraft, onUpload, onClose, onPublish }: { draft: Draft; setDraft: Dispatch<SetStateAction<Draft>>; onUpload: (event: ChangeEvent<HTMLInputElement>) => void; onClose: () => void; onPublish: () => void }) {
-  return <div className="tm3-modal-backdrop" role="presentation"><div className="tm3-modal tm3-modal--composer" role="dialog" aria-modal="true" aria-labelledby="composer-title"><div className="tm3-modal__head"><div><span className="tm3-eyebrow">Create for your class</span><h2 id="composer-title">Publish learning content</h2></div><button type="button" onClick={onClose}><X size={20} /></button></div><div className="tm3-composer-types">{(Object.keys(typeMeta) as ClassworkType[]).map((type) => { const meta = typeMeta[type]; const Icon = meta.icon; return <button type="button" className={draft.type === type ? "is-active" : ""} key={type} onClick={() => setDraft((current) => ({ ...current, type }))}><Icon size={18} /><span>{meta.label}</span></button>; })}</div><div className="tm3-form-grid"><label className="tm3-field tm3-field--full"><span>Title</span><input value={draft.title} onChange={(event) => setDraft((current) => ({ ...current, title: event.target.value }))} placeholder="A clear, action-oriented title" /></label><label className="tm3-field tm3-field--full"><span>Instructions / context</span><textarea value={draft.instructions} onChange={(event) => setDraft((current) => ({ ...current, instructions: event.target.value }))} placeholder="Explain what learners should know or do…" /></label>{draft.type !== "announcement" && <label className="tm3-field"><span>Resource link</span><input value={draft.link} onChange={(event) => setDraft((current) => ({ ...current, link: event.target.value }))} placeholder="YouTube, Drive, Meet or web link" /></label>}{draft.type === "assignment" && <label className="tm3-field"><span>Due date</span><input type="date" value={draft.dueDate} onChange={(event) => setDraft((current) => ({ ...current, dueDate: event.target.value }))} /></label>}<label className="tm3-field tm3-field--full"><span>Attachment</span><label className="tm3-upload-zone"><Paperclip size={20} /><strong>{draft.fileName || "Attach a learning file"}</strong><small>PDF, document or image up to 12 MB</small><input type="file" onChange={onUpload} /></label></label></div><div className="tm3-modal__actions"><button className="tm3-button tm3-button--outline" type="button" onClick={onClose}>Cancel</button><button className="tm3-button tm3-button--dark" type="button" onClick={onPublish}><Send size={16} /> Publish to class</button></div></div></div>;
+  const modalRef = useModalAccessibility(true, onClose);
+  return <div className="tm3-modal-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}><div ref={modalRef as React.RefObject<HTMLDivElement>} className="tm3-modal tm3-modal--composer" role="dialog" aria-modal="true" aria-labelledby="composer-title"><div className="tm3-modal__head"><div><span className="tm3-eyebrow">Create for your class</span><h2 id="composer-title">Publish learning content</h2></div><button type="button" onClick={onClose} aria-label="Close composer modal"><X size={20} aria-hidden="true" /></button></div><div className="tm3-composer-types">{(Object.keys(typeMeta) as ClassworkType[]).map((type) => { const meta = typeMeta[type]; const Icon = meta.icon; return <button type="button" className={draft.type === type ? "is-active" : ""} key={type} onClick={() => setDraft((current) => ({ ...current, type }))}><Icon size={18} aria-hidden="true" /><span>{meta.label}</span></button>; })}</div><div className="tm3-form-grid"><label className="tm3-field tm3-field--full"><span>Title</span><input value={draft.title} onChange={(event) => setDraft((current) => ({ ...current, title: event.target.value }))} placeholder="A clear, action-oriented title" /></label><label className="tm3-field tm3-field--full"><span>Instructions / context</span><textarea value={draft.instructions} onChange={(event) => setDraft((current) => ({ ...current, instructions: event.target.value }))} placeholder="Explain what learners should know or do…" /></label>{draft.type !== "announcement" && <label className="tm3-field"><span>Resource link</span><input value={draft.link} onChange={(event) => setDraft((current) => ({ ...current, link: event.target.value }))} placeholder="YouTube, Drive, Meet or web link" /></label>}{draft.type === "assignment" && <label className="tm3-field"><span>Due date</span><input type="date" value={draft.dueDate} onChange={(event) => setDraft((current) => ({ ...current, dueDate: event.target.value }))} /></label>}<label className="tm3-field tm3-field--full"><span>Attachment</span><label className="tm3-upload-zone"><Paperclip size={20} aria-hidden="true" /><strong>{draft.fileName || "Attach a learning file"}</strong><small>PDF, document or image up to 12 MB</small><input type="file" onChange={onUpload} /></label></label></div><div className="tm3-modal__actions"><button className="tm3-button tm3-button--outline" type="button" onClick={onClose}>Cancel</button><button className="tm3-button tm3-button--dark" type="button" onClick={onPublish}><Send size={16} aria-hidden="true" /> Publish to class</button></div></div></div>;
 }
 
 function ScheduleModal({ value, setValue, onClose, onSave }: { value: { date: string; time: string; note: string }; setValue: Dispatch<SetStateAction<{ date: string; time: string; note: string }>>; onClose: () => void; onSave: () => void }) {
-  return <div className="tm3-modal-backdrop"><div className="tm3-modal" role="dialog" aria-modal="true"><div className="tm3-modal__head"><div><span className="tm3-eyebrow">Live learning</span><h2>Schedule a class</h2></div><button type="button" onClick={onClose}><X size={20} /></button></div><div className="tm3-form-grid"><label className="tm3-field"><span>Date</span><input type="date" value={value.date} onChange={(event) => setValue((current) => ({ ...current, date: event.target.value }))} /></label><label className="tm3-field"><span>Time</span><input type="time" value={value.time} onChange={(event) => setValue((current) => ({ ...current, time: event.target.value }))} /></label><label className="tm3-field tm3-field--full"><span>Session title / note</span><input value={value.note} onChange={(event) => setValue((current) => ({ ...current, note: event.target.value }))} placeholder="e.g. Live problem-solving studio" /></label></div><div className="tm3-modal__actions"><button className="tm3-button tm3-button--outline" type="button" onClick={onClose}>Cancel</button><button className="tm3-button tm3-button--dark" type="button" onClick={onSave}><CalendarDays size={16} /> Add to schedule</button></div></div></div>;
+  const modalRef = useModalAccessibility(true, onClose);
+  return <div className="tm3-modal-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}><div ref={modalRef as React.RefObject<HTMLDivElement>} className="tm3-modal" role="dialog" aria-modal="true" aria-label="Schedule a class"><div className="tm3-modal__head"><div><span className="tm3-eyebrow">Live learning</span><h2>Schedule a class</h2></div><button type="button" onClick={onClose} aria-label="Close schedule modal"><X size={20} aria-hidden="true" /></button></div><div className="tm3-form-grid"><label className="tm3-field"><span>Date</span><input type="date" value={value.date} onChange={(event) => setValue((current) => ({ ...current, date: event.target.value }))} /></label><label className="tm3-field"><span>Time</span><input type="time" value={value.time} onChange={(event) => setValue((current) => ({ ...current, time: event.target.value }))} /></label><label className="tm3-field tm3-field--full"><span>Session title / note</span><input value={value.note} onChange={(event) => setValue((current) => ({ ...current, note: event.target.value }))} placeholder="e.g. Live problem-solving studio" /></label></div><div className="tm3-modal__actions"><button className="tm3-button tm3-button--outline" type="button" onClick={onClose}>Cancel</button><button className="tm3-button tm3-button--dark" type="button" onClick={onSave}><CalendarDays size={16} aria-hidden="true" /> Add to schedule</button></div></div></div>;
 }
 
 function ProfileEditModal({
@@ -398,9 +401,10 @@ function ProfileEditModal({
   onClose: () => void;
   onSubmit: () => void;
 }) {
+  const modalRef = useModalAccessibility(true, onClose);
   return (
-    <div className="tm3-modal-backdrop" role="presentation">
-      <div className="tm3-modal" role="dialog" aria-modal="true">
+    <div className="tm3-modal-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <div ref={modalRef as React.RefObject<HTMLDivElement>} className="tm3-modal" role="dialog" aria-modal="true" aria-label="Request Profile and Expertise Update">
         <div className="tm3-modal__head">
           <div>
             <span className="tm3-eyebrow">Instructor Profile Governance</span>
@@ -746,7 +750,12 @@ function CourseCurriculumStudio({
 
           return (
             <div className="tm3-mooc-module-card" key={mod.id}>
-              <div className="tm3-mooc-module-head" onClick={() => setExpandedModules((prev) => ({ ...prev, [mod.id]: !isOpen }))}>
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                className="tm3-mooc-module-head"
+                onClick={() => setExpandedModules((prev) => ({ ...prev, [mod.id]: !isOpen }))}
+              >
                 <div className="tm3-mooc-module-head-left">
                   <div className="tm3-mooc-module-number">{mod.number}</div>
                   <div className="tm3-mooc-module-info">
@@ -758,9 +767,9 @@ function CourseCurriculumStudio({
                   <span style={{ fontSize: "0.78rem", color: "var(--tm3-text-soft)", fontWeight: 700 }}>
                     {totalModUnits} units · {totalModDuration} mins
                   </span>
-                  <ChevronDown size={18} style={{ transform: isOpen ? "rotate(180deg)" : "none", transition: "transform .2s" }} />
+                  <ChevronDown size={18} style={{ transform: isOpen ? "rotate(180deg)" : "none", transition: "transform .2s" }} aria-hidden="true" />
                 </div>
-              </div>
+              </button>
 
               {isOpen && (
                 <div className="tm3-mooc-module-body">
@@ -775,7 +784,9 @@ function CourseCurriculumStudio({
                           const isUnitActive = activeUnitId === unit.id;
                           return (
                             <div key={unit.id} style={{ display: "grid", gap: 6 }}>
-                              <div
+                              <button
+                                type="button"
+                                aria-expanded={isUnitActive}
                                 className="tm3-mooc-unit-row"
                                 style={{ cursor: "pointer", border: isUnitActive ? "1px solid var(--tm3-primary)" : undefined }}
                                 onClick={() => setActiveUnitId(isUnitActive ? null : unit.id)}
@@ -788,12 +799,12 @@ function CourseCurriculumStudio({
                                 </div>
                                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                                   <span className="tm3-unit-duration-pill">
-                                    <Clock3 size={12} style={{ verticalAlign: -1, marginRight: 4 }} />
+                                    <Clock3 size={12} style={{ verticalAlign: -1, marginRight: 4 }} aria-hidden="true" />
                                     {unit.durationLabel}
                                   </span>
-                                  <ChevronRight size={15} style={{ transform: isUnitActive ? "rotate(90deg)" : "none", transition: "transform .2s" }} />
+                                  <ChevronRight size={15} style={{ transform: isUnitActive ? "rotate(90deg)" : "none", transition: "transform .2s" }} aria-hidden="true" />
                                 </div>
-                              </div>
+                              </button>
 
                               {/* Unit Details & Code Snippet Drawer */}
                               {isUnitActive && (

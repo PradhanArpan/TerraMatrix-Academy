@@ -55,11 +55,11 @@ export default function PrivacyPolicy() {
             <tr>
               <td><strong>Identity Data</strong></td>
               <td>Full Name, Institutional / Professional affiliation, Email address</td>
-              <td>Enrollment, credential issuance, and communications.</td>
+              <td>Enrolment, credential issuance, and communications.</td>
             </tr>
             <tr>
               <td><strong>Academic Records</strong></td>
-              <td>Course enrollments, quiz responses, workshop submissions, grades</td>
+              <td>Course enrolments, quiz responses, workshop submissions, grades</td>
               <td>Fulfillment of educational service and certification generation.</td>
             </tr>
             <tr>
@@ -81,7 +81,7 @@ export default function PrivacyPolicy() {
         </p>
         <ul>
           <li><strong>No Behavioral Tracking of Minors:</strong> TerraMatrix Academy expressly prohibits the tracking, behavioral monitoring, or targeted advertising directed at enrolled students or minors.</li>
-          <li><strong>Verifiable Consent:</strong> Enrollment of students under the age of 18 requires institutional verification or parental/guardian consent.</li>
+          <li><strong>Verifiable Consent:</strong> Enrolment of students under the age of 18 requires institutional verification or parental/guardian consent.</li>
           <li><strong>No Detrimental Processing:</strong> We do not engage in any automated profiling that could adversely affect student wellbeing or academic prospects.</li>
         </ul>
 

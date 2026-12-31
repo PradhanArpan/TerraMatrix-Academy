@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, ExternalLink, Play, Plus, Search, Sparkles, User, Video, X } from "lucide-react";
-import { Badge, EmptyState, Metric, PageIntro } from "../components/Ui";
+import { Badge, EmptyState, InlineNotice, Metric, PageIntro } from "../components/Ui";
+import { useModalAccessibility } from "../lib/useModalAccessibility";
 import { loadVideos, type LearningVideo } from "../lib/catalogData";
 
 function getEmbedUrl(value: string) {
@@ -43,6 +44,12 @@ export default function LearningVideos() {
   const [submitModalOpen, setSubmitModalOpen] = useState(false);
   const [submission, setSubmission] = useState<CreatorSubmission>(emptySubmission);
   const [submitNotice, setSubmitNotice] = useState("");
+  const [submitError, setSubmitError] = useState("");
+  const playerModalRef = useModalAccessibility(Boolean(selected), () => setSelected(null));
+  const submitModalRef = useModalAccessibility(submitModalOpen, () => {
+    setSubmitModalOpen(false);
+    setSubmitError("");
+  });
 
   useEffect(() => setVideos(loadVideos()), []);
 
@@ -55,8 +62,9 @@ export default function LearningVideos() {
 
   const handleCreatorSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitError("");
     if (!submission.title.trim() || !submission.youtubeUrl.trim() || !submission.creatorName.trim()) {
-      alert("Please provide the video title, YouTube URL, and creator name.");
+      setSubmitError("Please provide the video title, YouTube URL, and creator name.");
       return;
     }
 
@@ -89,7 +97,7 @@ export default function LearningVideos() {
       setSubmitNotice("Thank you! Your video proposal has been submitted to TerraMatrix Academy for review and editorial curation.");
       setTimeout(() => setSubmitNotice(""), 6000);
     } catch {
-      alert("Failed to save submission. Please try again.");
+      setSubmitError("Failed to save submission. Please try again.");
     }
   };
 
@@ -119,7 +127,7 @@ export default function LearningVideos() {
           <div className="tm3-notice">
             <CheckCircle2 size={18} />
             <span>{submitNotice}</span>
-            <button type="button" onClick={() => setSubmitNotice("")}>×</button>
+            <button type="button" onClick={() => setSubmitNotice("")} aria-label="Dismiss notice">×</button>
           </div>
         </div>
       )}
@@ -127,11 +135,11 @@ export default function LearningVideos() {
       {/* Filter and Search Shell */}
       <section className="tm3-filter-shell" style={{ gridTemplateColumns: "minmax(280px, 1fr) minmax(220px, .35fr) auto" }}>
         <label className="tm3-search-field">
-          <Search size={18} />
+          <Search size={18} aria-hidden="true" />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search by topic, creator, tool (QGIS, SAP2000, Python) or engineering concept..."
+            placeholder="Search by topic, creator, tool (QGIS, SAP2000, Python) or engineering concept…"
           />
         </label>
         <select value={category} onChange={(event) => setCategory(event.target.value)}>
@@ -268,10 +276,10 @@ export default function LearningVideos() {
 
       {/* VIDEO PLAYER MODAL */}
       {selected && (
-        <div className="tm3-modal-backdrop" role="dialog" aria-modal="true" aria-label={selected.title}>
-          <div className="tm3-modal tm3-modal--wide">
+        <div className="tm3-modal-backdrop" role="dialog" aria-modal="true" aria-label={selected.title} onClick={(event) => { if (event.target === event.currentTarget) setSelected(null); }}>
+          <div className="tm3-modal tm3-modal--wide" ref={playerModalRef}>
             <button className="tm3-modal__close" type="button" onClick={() => setSelected(null)} aria-label="Close">
-              <X size={18} />
+              <X size={18} aria-hidden="true" />
             </button>
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
               <Badge tone="green">{selected.category}</Badge>
@@ -313,8 +321,8 @@ export default function LearningVideos() {
 
       {/* CREATOR SUBMISSION MODAL */}
       {submitModalOpen && (
-        <div className="tm3-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="creator-submit-title">
-          <div className="tm3-modal tm3-modal--composer">
+        <div className="tm3-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="creator-submit-title" onClick={(event) => { if (event.target === event.currentTarget) { setSubmitModalOpen(false); setSubmitError(""); } }}>
+          <div className="tm3-modal tm3-modal--composer" ref={submitModalRef}>
             <div className="tm3-modal__head">
               <div>
                 <span className="tm3-eyebrow">Creator Showcase Pipeline</span>
@@ -323,10 +331,12 @@ export default function LearningVideos() {
                   Engineering creators can propose YouTube explainers. Upon admin approval and editorial review, it will be showcased on TerraMatrix Academy.
                 </p>
               </div>
-              <button type="button" onClick={() => setSubmitModalOpen(false)}>
-                <X size={20} />
+              <button type="button" onClick={() => { setSubmitModalOpen(false); setSubmitError(""); }} aria-label="Close submission modal">
+                <X size={20} aria-hidden="true" />
               </button>
             </div>
+
+            <InlineNotice message={submitError} tone="error" onDismiss={() => setSubmitError("")} />
 
             <form onSubmit={handleCreatorSubmit} className="tm3-form-grid">
               <label className="tm3-field">

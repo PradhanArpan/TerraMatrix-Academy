@@ -23,6 +23,8 @@ import {
   Map,
   Navigation,
   Network,
+  Pause,
+  Play,
   Satellite,
   SearchCheck,
   ShieldCheck,
@@ -33,10 +35,12 @@ import {
 } from "lucide-react";
 import heroImage from "../assets/hero-academy-cover.jpg";
 import { submitPublicEnquiry } from "../lib/appsScriptApi";
-import { Badge, EmptyState, Eyebrow, SectionHeading } from "../components/Ui";
+import { Badge, EmptyState, Eyebrow, InlineNotice, SectionHeading } from "../components/Ui";
+import { useModalAccessibility } from "../lib/useModalAccessibility";
 import {
   deriveShortTitle,
   formatDate,
+  formatDuration,
   formatFee,
   getCourseInstructors,
   loadCourses,
@@ -189,7 +193,16 @@ export default function Home() {
   const [form, setForm] = useState<EnquiryForm>(emptyForm);
   const [submitting, setSubmitting] = useState(false);
   const [carouselIndex, setCarouselIndex] = useState(0);
-  const [isCarouselPaused, setIsCarouselPaused] = useState(false);
+  const [isCarouselPaused, setIsCarouselPaused] = useState(() =>
+    typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+  );
+  const [isCarouselFocusPaused, setIsCarouselFocusPaused] = useState(false);
+  const [enquiryError, setEnquiryError] = useState("");
+  const [enquiryNotice, setEnquiryNotice] = useState("");
+  const enquiryModalRef = useModalAccessibility(showEnquiry, () => {
+    setShowEnquiry(false);
+    setEnquiryError("");
+  });
 
   useEffect(() => {
     setCourses(loadCourses());
@@ -198,12 +211,12 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (isCarouselPaused) return;
+    if (isCarouselPaused || isCarouselFocusPaused) return;
     const timer = setInterval(() => {
       setCarouselIndex((prev) => (prev + 1) % engineeringTopics.length);
     }, 5500);
     return () => clearInterval(timer);
-  }, [isCarouselPaused]);
+  }, [isCarouselPaused, isCarouselFocusPaused]);
 
   const prevCarouselSlide = () => {
     setCarouselIndex((prev) => (prev - 1 + engineeringTopics.length) % engineeringTopics.length);
@@ -216,8 +229,9 @@ export default function Home() {
   const featuredCourses = useMemo(() => courses.slice(0, 3), [courses]);
 
   const submit = async () => {
-    if (!form.name.trim()) { alert("Please enter your name."); return; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim())) { alert("Please enter a valid email address."); return; }
+    setEnquiryError("");
+    if (!form.name.trim()) { setEnquiryError("Please enter your name."); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim())) { setEnquiryError("Please enter a valid email address."); return; }
     setSubmitting(true);
     try {
       await submitPublicEnquiry({
@@ -232,9 +246,9 @@ export default function Home() {
       });
       setForm(emptyForm);
       setShowEnquiry(false);
-      alert("Thank you. The TerraMatrix Academy team will respond to your enquiry.");
+      setEnquiryNotice("Thank you. The TerraMatrix Academy team will respond to your enquiry.");
     } catch (error) {
-      alert(error instanceof Error ? error.message : "The enquiry could not be submitted.");
+      setEnquiryError(error instanceof Error ? error.message : "The enquiry could not be submitted.");
     } finally {
       setSubmitting(false);
     }
@@ -267,15 +281,15 @@ export default function Home() {
             <div className="tm3-hero-card__top">
               <span style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                  <GraduationCap size={16} style={{ color: "var(--tm3-lime)" }} />
+                  <GraduationCap size={16} style={{ color: "var(--tm3-green-700)" }} aria-hidden="true" />
                   <strong>{courses.length || "5"}</strong> programmes
                 </span>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                  <UsersRound size={16} style={{ color: "var(--tm3-lime)" }} />
+                  <UsersRound size={16} style={{ color: "var(--tm3-green-700)" }} aria-hidden="true" />
                   <strong>{instructors.length || "5"}</strong> instructors
                 </span>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                  <CalendarDays size={16} style={{ color: "var(--tm3-lime)" }} />
+                  <CalendarDays size={16} style={{ color: "var(--tm3-green-700)" }} aria-hidden="true" />
                   <strong>{eventCount || "3"}</strong> events
                 </span>
               </span>
@@ -338,7 +352,7 @@ export default function Home() {
                       <p>{course.description}</p>
                       <div className="tm3-programme-card__meta">
                         <span><CalendarDays size={14} /> {formatDate(course.startDate)}</span>
-                        <span><BookOpen size={14} /> {course.duration} hrs</span>
+                        <span><BookOpen size={14} aria-hidden="true" /> {formatDuration(course.duration)}</span>
                         <span><UsersRound size={14} /> {courseInstructors[0]?.name}</span>
                       </div>
                       <div className="tm3-programme-card__footer">
@@ -443,14 +457,23 @@ export default function Home() {
                 ))}
               </div>
 
-              <div style={{ display: "flex", gap: 8 }}>
+              <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                <button
+                  type="button"
+                  onClick={() => setIsCarouselPaused((prev) => !prev)}
+                  className="tm3-tools-nav-btn"
+                  aria-label={isCarouselPaused ? "Resume competency cluster carousel" : "Pause competency cluster carousel"}
+                  aria-pressed={isCarouselPaused}
+                >
+                  {isCarouselPaused ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
+                </button>
                 <button
                   type="button"
                   onClick={prevCarouselSlide}
                   className="tm3-tools-nav-btn"
                   aria-label="Previous competency cluster"
                 >
-                  <ChevronLeft size={18} />
+                  <ChevronLeft size={18} aria-hidden="true" />
                 </button>
                 <button
                   type="button"
@@ -458,7 +481,7 @@ export default function Home() {
                   className="tm3-tools-nav-btn"
                   aria-label="Next competency cluster"
                 >
-                  <ChevronRight size={18} />
+                  <ChevronRight size={18} aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -467,8 +490,14 @@ export default function Home() {
           {/* Smooth Sliding Carousel Viewport & Track */}
           <div
             className="tm3-carousel-viewport"
-            onMouseEnter={() => setIsCarouselPaused(true)}
-            onMouseLeave={() => setIsCarouselPaused(false)}
+            onMouseEnter={() => setIsCarouselFocusPaused(true)}
+            onMouseLeave={() => setIsCarouselFocusPaused(false)}
+            onFocusCapture={() => setIsCarouselFocusPaused(true)}
+            onBlurCapture={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                setIsCarouselFocusPaused(false);
+              }
+            }}
           >
             <div
               className="tm3-carousel-track"
@@ -549,17 +578,24 @@ export default function Home() {
           </p>
         </div>
         <div className="tm3-cta__actions">
-          <button className="tm3-button tm3-button--lime" onClick={() => setShowEnquiry(true)}>Enquire now <ArrowRight size={17} /></button>
+          <button className="tm3-button tm3-button--lime" type="button" onClick={() => { setEnquiryError(""); setShowEnquiry(true); }}>Enquire now <ArrowRight size={17} aria-hidden="true" /></button>
           <Link className="tm3-button tm3-button--outline" to="/instructors" style={{ color: "white", borderColor: "rgba(255,255,255,.3)" }}>Meet the instructors</Link>
         </div>
       </section>
 
+      {enquiryNotice && (
+        <div className="tm3-shell" style={{ marginTop: 20 }}>
+          <InlineNotice message={enquiryNotice} tone="success" onDismiss={() => setEnquiryNotice("")} />
+        </div>
+      )}
+
       {showEnquiry && (
-        <div className="tm3-modal-backdrop" role="dialog" aria-modal="true" aria-label="Contact TerraMatrix Academy">
-          <div className="tm3-modal">
-            <button className="tm3-modal__close" type="button" onClick={() => setShowEnquiry(false)} aria-label="Close"><X size={19} /></button>
+        <div className="tm3-modal-backdrop" role="dialog" aria-modal="true" aria-label="Contact TerraMatrix Academy" onClick={(event) => { if (event.target === event.currentTarget) { setShowEnquiry(false); setEnquiryError(""); } }}>
+          <div className="tm3-modal" ref={enquiryModalRef}>
+            <button className="tm3-modal__close" type="button" onClick={() => { setShowEnquiry(false); setEnquiryError(""); }} aria-label="Close"><X size={19} aria-hidden="true" /></button>
             <Eyebrow>Contact the Academy</Eyebrow>
             <h2>Tell us what you are looking to learn or build.</h2>
+            <InlineNotice message={enquiryError} tone="error" onDismiss={() => setEnquiryError("")} />
             <div className="tm3-form">
               <div className="tm3-form-grid">
                 <label className="tm3-field">Name<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Your name" /></label>

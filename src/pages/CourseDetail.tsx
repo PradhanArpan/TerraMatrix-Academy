@@ -14,9 +14,11 @@ import {
   X,
 } from "lucide-react";
 import { submitPublicRegistration } from "../lib/appsScriptApi";
-import { Badge, EmptyState, Eyebrow, FeatureList } from "../components/Ui";
+import { Badge, EmptyState, Eyebrow, FeatureList, InlineNotice } from "../components/Ui";
+import { useModalAccessibility } from "../lib/useModalAccessibility";
 import {
   formatDate,
+  formatDuration,
   formatFee,
   getCourseInstructors,
   loadCourses,
@@ -60,6 +62,13 @@ export default function CourseDetail() {
   const [pdf, setPdf] = useState<{ title: string; url: string } | null>(null);
   const [form, setForm] = useState<FormState>(emptyForm);
   const [submitting, setSubmitting] = useState(false);
+  const [regError, setRegError] = useState("");
+  const [regSuccess, setRegSuccess] = useState("");
+  const regModalRef = useModalAccessibility(showRegistration, () => {
+    setShowRegistration(false);
+    setRegError("");
+  });
+  const pdfModalRef = useModalAccessibility(Boolean(pdf), () => setPdf(null));
 
   useEffect(() => {
     const courses = loadCourses();
@@ -79,10 +88,11 @@ export default function CourseDetail() {
   const outcomes = parseOutcomes(course.outcomes);
 
   const submit = async () => {
-    if (!form.name.trim()) { alert("Please enter your name."); return; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim())) { alert("Please enter a valid email address."); return; }
+    setRegError("");
+    if (!form.name.trim()) { setRegError("Please enter your name."); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim())) { setRegError("Please enter a valid email address."); return; }
     const phone = cleanPhone(form.phone);
-    if (!phone) { alert("Please enter a valid Indian mobile number."); return; }
+    if (!phone) { setRegError("Please enter a valid Indian mobile number."); return; }
     setSubmitting(true);
     try {
       await submitPublicRegistration({
@@ -107,9 +117,9 @@ export default function CourseDetail() {
       });
       setShowRegistration(false);
       setForm(emptyForm);
-      alert("Registration submitted. The academy will share confirmation and payment details.");
+      setRegSuccess("Registration submitted. The academy will share confirmation and payment details.");
     } catch (error) {
-      alert(error instanceof Error ? error.message : "The registration could not be submitted.");
+      setRegError(error instanceof Error ? error.message : "The registration could not be submitted.");
     } finally {
       setSubmitting(false);
     }
@@ -138,13 +148,18 @@ export default function CourseDetail() {
           <aside className="tm3-course-summary">
             <div className="tm3-course-summary__price"><span>Programme fee</span><strong>{formatFee(course.fee)}</strong></div>
             <div className="tm3-detail-list">
-              <div className="tm3-detail-row"><span><Clock3 size={14} /> Duration</span><strong>{course.duration} hrs</strong></div>
+              <div className="tm3-detail-row"><span><Clock3 size={14} aria-hidden="true" /> Duration</span><strong>{formatDuration(course.duration)}</strong></div>
               <div className="tm3-detail-row"><span><MonitorPlay size={14} /> Format</span><strong>{course.mode}</strong></div>
               <div className="tm3-detail-row"><span><CalendarDays size={14} /> Starts</span><strong>{formatDate(course.startDate)}</strong></div>
               <div className="tm3-detail-row"><span><GraduationCap size={14} /> Level</span><strong>{course.level}</strong></div>
               <div className="tm3-detail-row"><span><CheckCircle2 size={14} /> Recognition</span><strong>{course.certificate}</strong></div>
             </div>
-            <button className="tm3-button tm3-button--dark" type="button" onClick={() => setShowRegistration(true)}>Register for programme <ArrowRight size={17} /></button>
+            <button className="tm3-button tm3-button--dark" type="button" onClick={() => { setRegError(""); setShowRegistration(true); }}>Register for programme <ArrowRight size={17} aria-hidden="true" /></button>
+            {regSuccess && (
+              <div style={{ marginTop: 14 }}>
+                <InlineNotice message={regSuccess} tone="success" onDismiss={() => setRegSuccess("")} />
+              </div>
+            )}
           </aside>
         </div>
       </section>
@@ -191,7 +206,7 @@ export default function CourseDetail() {
             <div className="tm3-detail-list">
               <div className="tm3-detail-row"><span>Learning area</span><strong>{course.category}</strong></div>
               <div className="tm3-detail-row"><span>Theme</span><strong>{course.theme}</strong></div>
-              <div className="tm3-detail-row"><span>Duration</span><strong>{course.duration} hrs</strong></div>
+              <div className="tm3-detail-row"><span>Duration</span><strong>{formatDuration(course.duration)}</strong></div>
               <div className="tm3-detail-row"><span>Mode</span><strong>{course.mode}</strong></div>
               <div className="tm3-detail-row"><span>Start date</span><strong>{formatDate(course.startDate)}</strong></div>
             </div>
@@ -206,11 +221,12 @@ export default function CourseDetail() {
       </section>
 
       {showRegistration && (
-        <div className="tm3-modal-backdrop" role="dialog" aria-modal="true" aria-label="Programme registration">
-          <div className="tm3-modal">
-            <button className="tm3-modal__close" type="button" onClick={() => setShowRegistration(false)} aria-label="Close"><X size={18} /></button>
+        <div className="tm3-modal-backdrop" role="dialog" aria-modal="true" aria-label="Programme registration" onClick={(event) => { if (event.target === event.currentTarget) { setShowRegistration(false); setRegError(""); } }}>
+          <div className="tm3-modal" ref={regModalRef}>
+            <button className="tm3-modal__close" type="button" onClick={() => { setShowRegistration(false); setRegError(""); }} aria-label="Close"><X size={18} aria-hidden="true" /></button>
             <Eyebrow>Programme registration</Eyebrow>
             <h2>{course.title}</h2>
+            <InlineNotice message={regError} tone="error" onDismiss={() => setRegError("")} />
             <div className="tm3-form">
               <div className="tm3-form-grid">
                 <label className="tm3-field">Name<input value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} /></label>
@@ -226,9 +242,9 @@ export default function CourseDetail() {
       )}
 
       {pdf && (
-        <div className="tm3-modal-backdrop" role="dialog" aria-modal="true" aria-label={pdf.title}>
-          <div className="tm3-modal tm3-modal--wide">
-            <button className="tm3-modal__close" type="button" onClick={() => setPdf(null)} aria-label="Close"><X size={18} /></button>
+        <div className="tm3-modal-backdrop" role="dialog" aria-modal="true" aria-label={pdf.title} onClick={(event) => { if (event.target === event.currentTarget) setPdf(null); }}>
+          <div className="tm3-modal tm3-modal--wide" ref={pdfModalRef}>
+            <button className="tm3-modal__close" type="button" onClick={() => setPdf(null)} aria-label="Close"><X size={18} aria-hidden="true" /></button>
             <h2>{pdf.title}</h2>
             <iframe className="tm3-pdf-frame" src={pdf.url} title={pdf.title} />
           </div>

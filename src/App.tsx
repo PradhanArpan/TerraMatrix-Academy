@@ -40,6 +40,8 @@ import AdminLogin from "./pages/AdminLogin";
 import AdminDashboard from "./pages/AdminDashboard";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsOfService from "./pages/TermsOfService";
+import AccessibilityStatement from "./pages/AccessibilityStatement";
+import NotFound from "./pages/NotFound";
 import ConsentBanner from "./components/ConsentBanner";
 import logo from "./assets/terramatrix-logo.png";
 import { cachePublicBootstrap, hasAppsScriptRuntime, loadPublicBootstrap } from "./lib/appsScriptApi";
@@ -546,6 +548,8 @@ function AppRoutes() {
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/privacy" element={<PrivacyPolicy />} />
           <Route path="/terms" element={<TermsOfService />} />
+          <Route path="/accessibility" element={<AccessibilityStatement />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </div>
 
@@ -584,6 +588,10 @@ function AppRoutes() {
               ·{" "}
               <Link to="/terms" style={{ color: "inherit", textDecoration: "underline" }}>
                 Terms & Grievance
+              </Link>{" "}
+              ·{" "}
+              <Link to="/accessibility" style={{ color: "inherit", textDecoration: "underline" }}>
+                Accessibility
               </Link>
             </span>
             <span>Accessible · Responsive · Practice-led</span>

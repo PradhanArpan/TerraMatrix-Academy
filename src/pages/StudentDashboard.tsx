@@ -14,6 +14,7 @@ import { Badge, EmptyState, Metric, PageIntro } from "../components/Ui";
 import {
   deriveShortTitle,
   formatDate,
+  formatDuration,
   formatFee,
   getCourseInstructors,
   loadCourses,
@@ -27,13 +28,13 @@ function unique(values: string[]) {
 }
 
 export default function StudentDashboard() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [courses, setCourses] = useState<Course[]>([]);
   const [instructors, setInstructors] = useState<Instructor[]>([]);
   const [search, setSearch] = useState(searchParams.get("q") || "");
   const [category, setCategory] = useState(searchParams.get("category") || "All");
-  const [level, setLevel] = useState("All");
-  const [mode, setMode] = useState("All");
+  const [level, setLevel] = useState(searchParams.get("level") || "All");
+  const [mode, setMode] = useState(searchParams.get("mode") || "All");
   const [loggedInStudent, setLoggedInStudent] = useState<string | null>(null);
 
   useEffect(() => {
@@ -45,15 +46,22 @@ export default function StudentDashboard() {
         const parsed = JSON.parse(raw);
         setLoggedInStudent(parsed?.email || null);
       }
-    } catch {}
+    } catch { /* ignore invalid stored session */ }
   }, []);
 
   useEffect(() => {
-    const cat = searchParams.get("category");
-    if (cat) setCategory(cat);
-    const q = searchParams.get("q");
-    if (q) setSearch(q);
+    setCategory(searchParams.get("category") || "All");
+    setSearch(searchParams.get("q") || "");
+    setLevel(searchParams.get("level") || "All");
+    setMode(searchParams.get("mode") || "All");
   }, [searchParams]);
+
+  const updateFilterParam = (key: "q" | "category" | "level" | "mode", value: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (!value || value === "All") next.delete(key);
+    else next.set(key, value);
+    setSearchParams(next, { replace: true });
+  };
 
   const categories = useMemo(() => ["All", ...unique(courses.map((course: Course) => course.category))], [courses]);
   const levels = useMemo(() => ["All", ...unique(courses.map((course: Course) => course.level))], [courses]);
@@ -73,6 +81,7 @@ export default function StudentDashboard() {
     setCategory("All");
     setLevel("All");
     setMode("All");
+    setSearchParams({}, { replace: true });
   };
 
   return (
@@ -102,17 +111,17 @@ export default function StudentDashboard() {
 
       <section className="tm3-filter-shell" aria-label="Course filters">
         <label className="tm3-search-field">
-          <Search size={18} />
-          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search programmes, tools, topics or instructors" />
+          <Search size={18} aria-hidden="true" />
+          <input value={search} onChange={(event) => { const v = event.target.value; setSearch(v); updateFilterParam("q", v); }} placeholder="Search programmes, tools, topics or instructors" />
         </label>
-        <select value={category} onChange={(event) => setCategory(event.target.value)} aria-label="Filter by category">
-          {categories.map((item: string) => <option key={item}>{item === "All" ? "All learning areas" : item}</option>)}
+        <select value={category} onChange={(event) => { const v = event.target.value; setCategory(v); updateFilterParam("category", v); }} aria-label="Filter by category">
+          {categories.map((item: string) => <option key={item} value={item}>{item === "All" ? "All learning areas" : item}</option>)}
         </select>
-        <select value={level} onChange={(event) => setLevel(event.target.value)} aria-label="Filter by level">
-          {levels.map((item: string) => <option key={item}>{item === "All" ? "All levels" : item}</option>)}
+        <select value={level} onChange={(event) => { const v = event.target.value; setLevel(v); updateFilterParam("level", v); }} aria-label="Filter by level">
+          {levels.map((item: string) => <option key={item} value={item}>{item === "All" ? "All levels" : item}</option>)}
         </select>
-        <select value={mode} onChange={(event) => setMode(event.target.value)} aria-label="Filter by mode">
-          {modes.map((item: string) => <option key={item}>{item === "All" ? "All formats" : item}</option>)}
+        <select value={mode} onChange={(event) => { const v = event.target.value; setMode(v); updateFilterParam("mode", v); }} aria-label="Filter by mode">
+          {modes.map((item: string) => <option key={item} value={item}>{item === "All" ? "All formats" : item}</option>)}
         </select>
       </section>
 
@@ -155,7 +164,7 @@ export default function StudentDashboard() {
                     )}
                     <p>{course.description}</p>
                     <div className="tm3-programme-card__meta">
-                      <span><Clock3 size={14} /> {course.duration} hrs</span>
+                      <span><Clock3 size={14} aria-hidden="true" /> {formatDuration(course.duration)}</span>
                       <span><CalendarDays size={14} /> {formatDate(course.startDate)}</span>
                       <span><UsersRound size={14} /> {courseInstructors[0]?.name}</span>
                       <span><MonitorPlay size={14} /> {course.mode}</span>

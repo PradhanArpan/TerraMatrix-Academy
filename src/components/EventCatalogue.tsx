@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, CalendarDays, CheckCircle2, Clock3, Copy, ExternalLink, MapPin, Sparkles, UsersRound, Video, X } from "lucide-react";
 import { submitPublicRegistration } from "../lib/appsScriptApi";
-import { Badge, EmptyState, Metric, PageIntro } from "./Ui";
+import { Badge, EmptyState, InlineNotice, Metric, PageIntro } from "./Ui";
+import { useModalAccessibility } from "../lib/useModalAccessibility";
 import { formatDate, formatFee, loadEvents, type AcademyEvent } from "../lib/catalogData";
 
 type FormState = {
@@ -21,7 +22,13 @@ export default function EventCatalogue({ kind }: { kind: "webinars" | "workshops
   const [registeredSuccess, setRegisteredSuccess] = useState<{ event: AcademyEvent; student: FormState; linkCopied?: boolean } | null>(null);
   const [form, setForm] = useState<FormState>(emptyForm);
   const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState("");
   const [filter, setFilter] = useState("All");
+  const regModalRef = useModalAccessibility(Boolean(selected), () => {
+    setSelected(null);
+    setFormError("");
+  });
+  const successModalRef = useModalAccessibility(Boolean(registeredSuccess), () => setRegisteredSuccess(null));
 
   useEffect(() => setItems(loadEvents(kind)), [kind]);
 
@@ -34,9 +41,10 @@ export default function EventCatalogue({ kind }: { kind: "webinars" | "workshops
 
   const submit = async () => {
     if (!selected) return;
-    if (!form.name.trim()) { alert("Please enter your name."); return; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim())) { alert("Please enter a valid email."); return; }
-    if (!form.phone.trim()) { alert("Please enter your phone number."); return; }
+    setFormError("");
+    if (!form.name.trim()) { setFormError("Please enter your name."); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim())) { setFormError("Please enter a valid email address."); return; }
+    if (!form.phone.trim()) { setFormError("Please enter your phone number."); return; }
     setSubmitting(true);
     try {
       await submitPublicRegistration({
@@ -60,7 +68,7 @@ export default function EventCatalogue({ kind }: { kind: "webinars" | "workshops
         message: form.message.trim(),
       });
 
-      // Unified Learner Registration: Auto-enroll attendee into TerraMatrix Academy
+      // Unified Learner Registration: Auto-enrol attendee into TerraMatrix Academy
       const studentSession = {
         email: form.email.trim().toLowerCase(),
         name: form.name.trim(),
@@ -98,7 +106,7 @@ export default function EventCatalogue({ kind }: { kind: "webinars" | "workshops
       setSelected(null);
       setForm(emptyForm);
     } catch (error) {
-      alert(error instanceof Error ? error.message : "Registration could not be submitted.");
+      setFormError(error instanceof Error ? error.message : "Registration could not be submitted.");
     } finally {
       setSubmitting(false);
     }
@@ -157,11 +165,12 @@ export default function EventCatalogue({ kind }: { kind: "webinars" | "workshops
       </section>
 
       {selected && (
-        <div className="tm3-modal-backdrop" role="dialog" aria-modal="true" aria-label={`${noun} registration`}>
-          <div className="tm3-modal">
-            <button className="tm3-modal__close" type="button" onClick={() => setSelected(null)} aria-label="Close"><X size={18} /></button>
+        <div className="tm3-modal-backdrop" role="dialog" aria-modal="true" aria-label={`${noun} registration`} onClick={(event) => { if (event.target === event.currentTarget) { setSelected(null); setFormError(""); } }}>
+          <div className="tm3-modal" ref={regModalRef}>
+            <button className="tm3-modal__close" type="button" onClick={() => { setSelected(null); setFormError(""); }} aria-label="Close"><X size={18} aria-hidden="true" /></button>
             <div className="tm3-eyebrow tm3-eyebrow--gold">Register for {noun.toLowerCase()}</div>
             <h2>{selected.title}</h2>
+            <InlineNotice message={formError} tone="error" onDismiss={() => setFormError("")} />
             <div className="tm3-form">
               <div className="tm3-form-grid">
                 <label className="tm3-field">Name<input value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} /></label>
@@ -178,10 +187,10 @@ export default function EventCatalogue({ kind }: { kind: "webinars" | "workshops
 
       {/* REGISTRATION CONFIRMED & ONBOARDING MODAL */}
       {registeredSuccess && (
-        <div className="tm3-modal-backdrop" role="dialog" aria-modal="true" aria-label="Registration Confirmed">
-          <div className="tm3-modal tm3-modal--composer" style={{ maxWidth: 580 }}>
+        <div className="tm3-modal-backdrop" role="dialog" aria-modal="true" aria-label="Registration Confirmed" onClick={(event) => { if (event.target === event.currentTarget) setRegisteredSuccess(null); }}>
+          <div className="tm3-modal tm3-modal--composer" style={{ maxWidth: 580 }} ref={successModalRef}>
             <button className="tm3-modal__close" type="button" onClick={() => setRegisteredSuccess(null)} aria-label="Close">
-              <X size={18} />
+              <X size={18} aria-hidden="true" />
             </button>
 
             <div style={{ textAlign: "center", marginBottom: 20 }}>

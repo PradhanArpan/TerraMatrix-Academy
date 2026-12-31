@@ -25,6 +25,8 @@ import {
   Video,
 } from "lucide-react";
 import logo from "../assets/terramatrix-logo.png";
+import { ConfirmModal, InlineNotice } from "../components/Ui";
+import { useModalAccessibility } from "../lib/useModalAccessibility";
 import {
   clearAdminSession,
   deleteAdminMediaRecord,
@@ -1035,7 +1037,7 @@ const adminTabLabels: Record<AdminTab, string> = {
   registrations: "Registered",
   tools: "Home Tools",
   enquiries: "Enquiries",
-  enrollments: "Enrollments",
+  enrollments: "Enrolments",
   payments: "Payments",
 };
 
@@ -1073,7 +1075,7 @@ export default function AdminDashboard() {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length) return parsed;
       }
-    } catch {}
+    } catch { /* ignore invalid stored JSON */ }
     return DEFAULT_VIDEOS as unknown as LearningVideo[];
   });
 
@@ -1084,7 +1086,7 @@ export default function AdminDashboard() {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length) return parsed;
       }
-    } catch {}
+    } catch { /* ignore invalid stored JSON */ }
     return DEFAULT_WEBINARS as unknown as AcademyEvent[];
   });
 
@@ -1095,7 +1097,7 @@ export default function AdminDashboard() {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length) return parsed;
       }
-    } catch {}
+    } catch { /* ignore invalid stored JSON */ }
     return DEFAULT_WORKSHOPS as unknown as AcademyEvent[];
   });
 
@@ -1110,6 +1112,9 @@ export default function AdminDashboard() {
 
   const [selectedEnquiry, setSelectedEnquiry] = useState<Enquiry | null>(null);
   const [activeAdminTab, setActiveAdminTab] = useState<AdminTab>("overview");
+  const [adminNotice, setAdminNotice] = useState("");
+  const [adminError, setAdminError] = useState("");
+  const [modalError, setModalError] = useState("");
   const [adminLearningMenuOpen, setAdminLearningMenuOpen] = useState(false);
   const [adminSetupMenuOpen, setAdminSetupMenuOpen] = useState(false);
   const adminLearningDropdownRef = useRef<HTMLDivElement | null>(null);
@@ -1117,6 +1122,25 @@ export default function AdminDashboard() {
   const [showCourseForm, setShowCourseForm] = useState(false);
   const [showInstructorForm, setShowInstructorForm] = useState(false);
   const [showEnrollmentForm, setShowEnrollmentForm] = useState(false);
+  const courseModalRef = useModalAccessibility(showCourseForm, () => {
+    setCourseForm(emptyCourseForm);
+    setCourseEditId(null);
+    setShowCourseForm(false);
+    setModalError("");
+  });
+  const instructorModalRef = useModalAccessibility(showInstructorForm, () => {
+    setInstructorForm(emptyInstructorForm);
+    setInstructorEditId(null);
+    setShowInstructorForm(false);
+    setModalError("");
+  });
+  const enrollmentModalRef = useModalAccessibility(showEnrollmentForm, () => {
+    setShowEnrollmentForm(false);
+    setEnrollmentRows([]);
+    setManualStudent(emptyEnrollmentRow);
+    setModalError("");
+  });
+  const enquiryModalRef = useModalAccessibility(Boolean(selectedEnquiry), () => setSelectedEnquiry(null));
   const [selectedEnrollmentCourseId, setSelectedEnrollmentCourseId] =
     useState("");
   const [manualStudent, setManualStudent] =
@@ -1200,7 +1224,7 @@ export default function AdminDashboard() {
       console.error("Could not load shared TerraMatrix data.", error);
       setAdminLoading(false);
       clearAdminSession();
-      alert(error instanceof Error ? error.message : "The admin session has expired.");
+      setAdminError(error instanceof Error ? error.message : "The admin session has expired.");
       navigate("/admin-login", { replace: true });
     }
   };
@@ -1239,7 +1263,7 @@ export default function AdminDashboard() {
     localStorage.setItem("terramatrix_courses", JSON.stringify(updated));
     void persistCollection("Courses", previous, updated).catch((error) => {
       console.error("Could not save courses.", error);
-      alert(error instanceof Error ? error.message : "Could not save course details.");
+      setAdminError(error instanceof Error ? error.message : "Could not save course details.");
       void loadInitialData();
     });
   };
@@ -1250,7 +1274,7 @@ export default function AdminDashboard() {
     localStorage.setItem("terramatrix_instructors", JSON.stringify(updated));
     void persistCollection("Instructors", previous, updated).catch((error) => {
       console.error("Could not save instructors.", error);
-      alert(error instanceof Error ? error.message : "Could not save instructor details.");
+      setAdminError(error instanceof Error ? error.message : "Could not save instructor details.");
       void loadInitialData();
     });
   };
@@ -1262,7 +1286,7 @@ export default function AdminDashboard() {
     localStorage.setItem("terramatrix_learning_tools", JSON.stringify(sorted));
     void persistCollection("Learning_Tools", previous, sorted).catch((error) => {
       console.error("Could not save learning tools.", error);
-      alert(error instanceof Error ? error.message : "Could not save learning tools.");
+      setAdminError(error instanceof Error ? error.message : "Could not save learning tools.");
       void loadInitialData();
     });
   };
@@ -1273,7 +1297,7 @@ export default function AdminDashboard() {
     localStorage.setItem("terramatrix_enquiries", JSON.stringify(updated));
     void persistCollection("Enquiries", previous, updated).catch((error) => {
       console.error("Could not update enquiries.", error);
-      alert(error instanceof Error ? error.message : "Could not update enquiries.");
+      setAdminError(error instanceof Error ? error.message : "Could not update enquiries.");
       void loadInitialData();
     });
   };
@@ -1283,8 +1307,8 @@ export default function AdminDashboard() {
     setEnrollments(updated);
     localStorage.setItem("terramatrix_enrollments", JSON.stringify(updated));
     void persistCollection("Enrollments", previous, updated).catch((error) => {
-      console.error("Could not update enrollments.", error);
-      alert(error instanceof Error ? error.message : "Could not update enrolments.");
+      console.error("Could not update enrolments.", error);
+      setAdminError(error instanceof Error ? error.message : "Could not update enrolments.");
       void loadInitialData();
     });
   };
@@ -1318,10 +1342,11 @@ export default function AdminDashboard() {
         }));
 
       if (rows.length === 0) {
-        alert("No valid student rows found. Use CSV columns: name,email,phone,organisation");
+        setModalError("No valid student rows found. Use CSV columns: name,email,phone,organisation");
         return;
       }
 
+      setModalError("");
       setEnrollmentRows((current) => [...current, ...rows]);
     };
 
@@ -1329,20 +1354,21 @@ export default function AdminDashboard() {
   };
 
   const addManualEnrollmentRow = () => {
+    setModalError("");
     if (!manualStudent.name.trim()) {
-      alert("Please enter student name.");
+      setModalError("Please enter student name.");
       return;
     }
 
     if (!isValidEmail(manualStudent.email)) {
-      alert("Please enter a valid email.");
+      setModalError("Please enter a valid email.");
       return;
     }
 
     const phone = getValidIndianPhone(manualStudent.phone);
 
     if (!phone) {
-      alert("Please enter a valid Indian mobile number.");
+      setModalError("Please enter a valid Indian mobile number.");
       return;
     }
 
@@ -1363,17 +1389,18 @@ export default function AdminDashboard() {
   };
 
   const saveEnrollmentRows = () => {
+    setModalError("");
     const selectedCourse = courses.find(
       (course) => String(course.id) === selectedEnrollmentCourseId
     );
 
     if (!selectedCourse) {
-      alert("Please select a published course.");
+      setModalError("Please select a published course.");
       return;
     }
 
     if (enrollmentRows.length === 0) {
-      alert("Please add at least one student or upload a CSV file.");
+      setModalError("Please add at least one student or upload a CSV file.");
       return;
     }
 
@@ -1398,7 +1425,7 @@ export default function AdminDashboard() {
     });
 
     if (invalidRows.length > 0) {
-      alert(`Please correct invalid student row(s): ${invalidRows.join(", ")}`);
+      setModalError(`Please correct invalid student row(s): ${invalidRows.join(", ")}`);
       return;
     }
 
@@ -1428,7 +1455,8 @@ export default function AdminDashboard() {
     setEnrollmentRows([]);
     setManualStudent(emptyEnrollmentRow);
     setShowEnrollmentForm(false);
-    alert(`${newEnrollments.length} student(s) enrolled.`);
+    setModalError("");
+    setAdminNotice(`${newEnrollments.length} student(s) enrolled.`);
   };
 
   const updateEnrollment = (id: number, updates: Partial<Enrollment>) => {
@@ -1450,17 +1478,18 @@ export default function AdminDashboard() {
   ) => {
     if (!file) return;
     if (expected === "image" && !file.type.startsWith("image/")) {
-      alert("Please upload an image file.");
+      setModalError("Please upload an image file.");
       return;
     }
     if (expected === "pdf" && file.type !== "application/pdf") {
-      alert("Please upload a PDF file.");
+      setModalError("Please upload a PDF file.");
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      alert("Please upload a file smaller than 5 MB.");
+      setModalError("Please upload a file smaller than 5 MB.");
       return;
     }
+    setModalError("");
     const reader = new FileReader();
     reader.onload = () => setter(String(reader.result), file.name);
     reader.readAsDataURL(file);
@@ -1470,12 +1499,14 @@ export default function AdminDashboard() {
     setCourseForm(emptyCourseForm);
     setCourseEditId(null);
     setShowCourseForm(false);
+    setModalError("");
   };
 
   const resetInstructorForm = () => {
     setInstructorForm(emptyInstructorForm);
     setInstructorEditId(null);
     setShowInstructorForm(false);
+    setModalError("");
   };
 
   const resetLearningToolForm = () => {
@@ -1489,9 +1520,10 @@ export default function AdminDashboard() {
 
   const createOrUpdateLearningTool = () => {
     if (!learningToolForm.name.trim()) {
-      alert("Please enter the tool or skill name.");
+      setAdminError("Please enter the tool or skill name.");
       return;
     }
+    setAdminError("");
 
     const normalizedArea = normalizeToolArea(learningToolForm.area, learningToolForm.name);
 
@@ -1538,9 +1570,10 @@ export default function AdminDashboard() {
 
   const createOrUpdateCourse = (status: "Draft" | "Published") => {
     if (!courseForm.title.trim()) {
-      alert("Please enter a course title.");
+      setModalError("Please enter a course title.");
       return;
     }
+    setModalError("");
 
     const linkedInstructors = instructors.filter((instructor) =>
       courseForm.instructorIds.includes(instructor.id)
@@ -1657,9 +1690,10 @@ export default function AdminDashboard() {
 
   const createOrUpdateInstructor = () => {
     if (!instructorForm.name.trim()) {
-      alert("Please enter instructor name.");
+      setModalError("Please enter instructor name.");
       return;
     }
+    setModalError("");
 
     const existing = instructorEditId ? instructors.find((i) => i.id === instructorEditId) : null;
     const instructorData: Instructor = normalizeInstructor({
@@ -1760,9 +1794,10 @@ export default function AdminDashboard() {
 
   const exportEnquiriesCsv = () => {
     if (enquiries.length === 0) {
-      alert("No enquiries available to export.");
+      setAdminError("No enquiries available to export.");
       return;
     }
+    setAdminError("");
 
     const headers = [
       "Name",
@@ -1930,7 +1965,7 @@ export default function AdminDashboard() {
           </button>
           <button type="button" className={activeAdminTab === "enrollments" ? "is-active" : ""} onClick={() => setActiveAdminTab("enrollments")}>
             <GraduationCap size={18} />
-            <span>Enrollments ({enrollments.length})</span>
+            <span>Enrolments ({enrollments.length})</span>
           </button>
           <button type="button" className={activeAdminTab === "payments" ? "is-active" : ""} onClick={() => setActiveAdminTab("payments")}>
             <CreditCard size={18} />
@@ -1969,6 +2004,20 @@ export default function AdminDashboard() {
       </aside>
 
       <section className="tm3-workspace__main">
+        <div className="tm3-admin-mobile-nav">
+          <label htmlFor="tm3-admin-mobile-tab">Workspace section</label>
+          <select
+            id="tm3-admin-mobile-tab"
+            value={activeAdminTab}
+            onChange={(event) => setActiveAdminTab(event.target.value as AdminTab)}
+          >
+            {(Object.keys(adminTabLabels) as AdminTab[]).map((tabKey) => (
+              <option key={tabKey} value={tabKey}>
+                {adminTabLabels[tabKey]}
+              </option>
+            ))}
+          </select>
+        </div>
         <header className="tm3-workspace-topbar">
           <div>
             <span className="tm3-workspace-kicker">Operations Studio</span>
@@ -1988,6 +2037,8 @@ export default function AdminDashboard() {
         </header>
 
         <div className="tm3-workspace-content" style={{ padding: "24px 28px" }}>
+          <InlineNotice message={adminNotice} tone="success" onDismiss={() => setAdminNotice("")} />
+          <InlineNotice message={adminError} tone="error" onDismiss={() => setAdminError("")} />
 
       {activeAdminTab === "moderation" && (
         <AdminModerationPanel
@@ -2111,15 +2162,16 @@ export default function AdminDashboard() {
       )}
 
       {showCourseForm && (
-        <div className="tm3-admin-modal-backdrop" style={modalBackdrop}>
-          <div className="tm3-admin-modal" style={largeFormModal}>
-            <button onClick={resetCourseForm} style={formModalClose}>
+        <div className="tm3-admin-modal-backdrop" style={modalBackdrop} onClick={(event) => { if (event.target === event.currentTarget) resetCourseForm(); }}>
+          <div ref={courseModalRef as React.RefObject<HTMLDivElement>} className="tm3-admin-modal" style={largeFormModal} role="dialog" aria-modal="true" aria-label={courseEditId ? "Edit Course" : "Create Course"}>
+            <button type="button" onClick={resetCourseForm} style={formModalClose} aria-label="Close course modal">
               ×
             </button>
 
             <div style={panel}>
           <div style={eyebrow}>COURSE MANAGEMENT</div>
           <h2 style={panelTitle}>{courseEditId ? "Edit Course" : "Create Course"}</h2>
+          <InlineNotice message={modalError} tone="error" onDismiss={() => setModalError("")} />
 
           <Field label="Full Course Title">
             <input value={courseForm.title} onChange={(e) => setCourseForm({ ...courseForm, title: e.target.value })} style={inputStyle} placeholder="Example: Structural Engineering and Geospatial Applications Using AutoCAD, SAP2000 and QGIS" />
@@ -2305,9 +2357,9 @@ export default function AdminDashboard() {
       )}
 
       {showInstructorForm && (
-        <div className="tm3-admin-modal-backdrop" style={modalBackdrop}>
-          <div className="tm3-admin-modal" style={largeFormModal}>
-            <button onClick={resetInstructorForm} style={formModalClose}>
+        <div className="tm3-admin-modal-backdrop" style={modalBackdrop} onClick={(event) => { if (event.target === event.currentTarget) resetInstructorForm(); }}>
+          <div ref={instructorModalRef as React.RefObject<HTMLDivElement>} className="tm3-admin-modal" style={largeFormModal} role="dialog" aria-modal="true" aria-label={instructorEditId ? "Edit instructor" : "Add instructor"}>
+            <button type="button" onClick={resetInstructorForm} style={formModalClose} aria-label="Close instructor modal">
               ×
             </button>
 
@@ -2316,9 +2368,10 @@ export default function AdminDashboard() {
                 <div>
                   <div style={eyebrow}>INSTRUCTOR MANAGEMENT</div>
                   <h2 style={compactPanelTitle}>{instructorEditId ? "Edit instructor" : "Add instructor"}</h2>
-                  <p style={compactPanelNote}>Create the instructor profile and upload the photo and CV directly. Files are organised automatically in cloud storage.</p>
+                  <p style={compactPanelNote}>Create the instructor profile and upload the photo and CV. Files are stored in this browser profile until saved to the academy database.</p>
                 </div>
               </div>
+              <InlineNotice message={modalError} tone="error" onDismiss={() => setModalError("")} />
 
               <div className="tm-admin-compact-grid" style={compactFormGrid}>
                 <Field label="Instructor name">
@@ -2410,22 +2463,26 @@ export default function AdminDashboard() {
       )}
 
       {showEnrollmentForm && (
-        <div className="tm3-admin-modal-backdrop" style={modalBackdrop}>
-          <div className="tm3-admin-modal" style={largeFormModal}>
+        <div className="tm3-admin-modal-backdrop" style={modalBackdrop} onClick={(event) => { if (event.target === event.currentTarget) { setShowEnrollmentForm(false); setEnrollmentRows([]); setManualStudent(emptyEnrollmentRow); setModalError(""); } }}>
+          <div ref={enrollmentModalRef as React.RefObject<HTMLDivElement>} className="tm3-admin-modal" style={largeFormModal} role="dialog" aria-modal="true" aria-label="Enrol Student(s) to a Course">
             <button
+              type="button"
               onClick={() => {
                 setShowEnrollmentForm(false);
                 setEnrollmentRows([]);
                 setManualStudent(emptyEnrollmentRow);
+                setModalError("");
               }}
               style={formModalClose}
+              aria-label="Close enrolment modal"
             >
               ×
             </button>
 
             <div style={panel}>
-              <div style={eyebrow}>ENROLL PAID STUDENTS</div>
-              <h2 style={panelTitle}>Enroll Student(s) to a Course</h2>
+              <div style={eyebrow}>ENROL PAID STUDENTS</div>
+              <h2 style={panelTitle}>Enrol Student(s) to a Course</h2>
+              <InlineNotice message={modalError} tone="error" onDismiss={() => setModalError("")} />
 
               <Field label="Select Published Course">
                 <select
@@ -2572,15 +2629,17 @@ export default function AdminDashboard() {
               </div>
 
               <div style={buttonRow}>
-                <button onClick={saveEnrollmentRows} style={primaryButton}>
-                  Enroll Student(s)
+                <button type="button" onClick={saveEnrollmentRows} style={primaryButton}>
+                  Enrol Student(s)
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => {
                     setShowEnrollmentForm(false);
                     setEnrollmentRows([]);
                     setManualStudent(emptyEnrollmentRow);
+                    setModalError("");
                   }}
                   style={plainButton}
                 >
@@ -2764,7 +2823,7 @@ export default function AdminDashboard() {
         {instructors.length === 0 ? (
           <div style={emptyState}>No instructors added yet. Use + Add Instructor to create the first profile.</div>
         ) : (
-          <div style={{ background: "#FFFFFF", border: "1px solid #E8E1D2", borderRadius: "16px", overflowX: "auto", boxShadow: "0 10px 28px rgba(23,63,53,0.05)" }}>
+          <div style={instructorTableShell}>
             <table style={{ width: "100%", minWidth: "1080px", borderCollapse: "collapse", textAlign: "left" }}>
               <thead style={tableHead}>
                 <tr>
@@ -2799,15 +2858,15 @@ export default function AdminDashboard() {
                               width: "42px",
                               height: "42px",
                               borderRadius: "10px",
-                              border: "1px solid #D5CEBE",
+                              border: "1px solid var(--tm3-border-strong)",
                               flexShrink: 0,
                             }}
                           />
                           <div style={{ minWidth: 0 }}>
-                            <strong style={{ color: "#173F35", fontSize: "14px", fontWeight: 900, display: "block" }}>
+                            <strong style={{ color: "var(--tm3-ink)", fontSize: "14px", fontWeight: 900, display: "block" }}>
                               {instructor.name}
                             </strong>
-                            <span style={{ color: "#788780", fontSize: "11.5px", display: "block", marginTop: "2px" }}>
+                            <span style={{ color: "var(--tm3-subtle)", fontSize: "11.5px", display: "block", marginTop: "2px" }}>
                               ID #{instructor.id}
                             </span>
                           </div>
@@ -2818,7 +2877,7 @@ export default function AdminDashboard() {
                         <div style={{ display: "grid", gap: "3px", textAlign: "left" }}>
                           <strong
                             style={{
-                              color: "#173F35",
+                              color: "var(--tm3-ink)",
                               fontSize: "13px",
                               fontWeight: 800,
                               lineHeight: "1.3",
@@ -2828,7 +2887,7 @@ export default function AdminDashboard() {
                           >
                             {instructor.designation || "Instructor"}
                           </strong>
-                          <span style={{ color: "#53665E", fontSize: "12px", lineHeight: "1.25" }}>
+                          <span style={{ color: "var(--tm3-text-soft)", fontSize: "12px", lineHeight: "1.25" }}>
                             {instructor.company || instructor.affiliation || "TerraMatrix Academy"}
                           </span>
                         </div>
@@ -2842,13 +2901,13 @@ export default function AdminDashboard() {
                                 key={tool}
                                 style={{
                                   display: "inline-block",
-                                  background: "#EBF3EF",
-                                  color: "#173F35",
+                                  background: "var(--tm3-surface-muted)",
+                                  color: "var(--tm3-ink)",
                                   fontSize: "11px",
                                   fontWeight: 700,
                                   padding: "3px 8px",
                                   borderRadius: "6px",
-                                  border: "1px solid #D1E3DB",
+                                  border: "1px solid var(--tm3-border-strong)",
                                   lineHeight: "1.2",
                                 }}
                               >
@@ -2857,13 +2916,13 @@ export default function AdminDashboard() {
                             ))}
                           </div>
                         ) : (
-                          <span style={{ color: "#8E9A94", fontSize: "12px", fontStyle: "italic" }}>
+                          <span style={{ color: "var(--tm3-subtle)", fontSize: "12px", fontStyle: "italic" }}>
                             No expertise added
                           </span>
                         )}
                         {instructor.pendingExpertise && (
                           <div style={{ marginTop: "6px" }}>
-                            <span style={{ background: "#FEF3C7", color: "#92400E", fontSize: "10.5px", fontWeight: 800, padding: "2px 6px", borderRadius: "4px" }}>
+                            <span style={{ background: "rgba(196, 149, 53, 0.16)", color: "var(--tm3-gold-dark)", border: "1px solid rgba(196, 149, 53, 0.35)", fontSize: "10.5px", fontWeight: 800, padding: "2px 6px", borderRadius: "4px" }}>
                               Pending update from portal: {instructor.pendingExpertise}
                             </span>
                           </div>
@@ -2874,28 +2933,28 @@ export default function AdminDashboard() {
                         <div style={{ display: "grid", gap: "4px", fontSize: "12px" }}>
                           <div>
                             {hasEmail ? (
-                              <span style={{ color: "#173F35", fontWeight: 700, wordBreak: "break-all" }}>
+                              <span style={{ color: "var(--tm3-ink)", fontWeight: 700, wordBreak: "break-all" }}>
                                 {instructor.email}
                               </span>
                             ) : (
-                              <span style={{ color: "#B91C1C", background: "#FEF2F2", padding: "2px 6px", borderRadius: "4px", fontSize: "11px", fontWeight: 700 }}>
+                              <span style={{ color: "var(--tm3-danger)", background: "var(--tm3-danger-soft)", padding: "2px 6px", borderRadius: "4px", fontSize: "11px", fontWeight: 700 }}>
                                 ⚠️ Email missing
                               </span>
                             )}
                           </div>
                           <div>
                             {hasValidPhone ? (
-                              <span style={{ color: "#53665E", fontWeight: 600 }}>
+                              <span style={{ color: "var(--tm3-text-soft)", fontWeight: 600 }}>
                                 📱 +91 {cleanPhone}
                               </span>
                             ) : (
-                              <span style={{ color: "#B91C1C", background: "#FEF2F2", padding: "2px 6px", borderRadius: "4px", fontSize: "11px", fontWeight: 700 }}>
+                              <span style={{ color: "var(--tm3-danger)", background: "var(--tm3-danger-soft)", padding: "2px 6px", borderRadius: "4px", fontSize: "11px", fontWeight: 700 }}>
                                 ⚠️ Phone missing (required for login)
                               </span>
                             )}
                           </div>
                           {hasEmail && hasValidPhone && isApproved && (
-                            <span style={{ color: "#065F46", fontSize: "11px", fontWeight: 800, display: "inline-flex", alignItems: "center", gap: "3px" }}>
+                            <span style={{ color: "var(--tm3-success)", fontSize: "11px", fontWeight: 800, display: "inline-flex", alignItems: "center", gap: "3px" }}>
                               ✓ Portal Login Ready
                             </span>
                           )}
@@ -2905,17 +2964,17 @@ export default function AdminDashboard() {
                       <td style={professionalTableCell}>
                         <div style={{ display: "grid", gap: "8px", justifyItems: "start" }}>
                           {isApproved && (
-                            <span style={{ background: "#DDE9E2", color: "#0D5A3A", border: "1px solid #B8D6C7", padding: "4px 9px", borderRadius: "999px", fontSize: "11.5px", fontWeight: 850, display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                            <span style={{ background: "var(--tm3-green-100)", color: "var(--tm3-ink)", border: "1px solid var(--tm3-border-strong)", padding: "4px 9px", borderRadius: "999px", fontSize: "11.5px", fontWeight: 850, display: "inline-flex", alignItems: "center", gap: "4px" }}>
                               ✓ Approved
                             </span>
                           )}
                           {isPending && (
-                            <span style={{ background: "#FEF3C7", color: "#92400E", border: "1px solid #FCD34D", padding: "4px 9px", borderRadius: "999px", fontSize: "11.5px", fontWeight: 850, display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                            <span style={{ background: "rgba(196, 149, 53, 0.16)", color: "var(--tm3-gold-dark)", border: "1px solid rgba(196, 149, 53, 0.35)", padding: "4px 9px", borderRadius: "999px", fontSize: "11.5px", fontWeight: 850, display: "inline-flex", alignItems: "center", gap: "4px" }}>
                               ⏳ Pending Review
                             </span>
                           )}
                           {isSuspended && (
-                            <span style={{ background: "#FEE2E2", color: "#991B1B", border: "1px solid #FCA5A5", padding: "4px 9px", borderRadius: "999px", fontSize: "11.5px", fontWeight: 850, display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                            <span style={{ background: "var(--tm3-danger-soft)", color: "var(--tm3-danger)", border: "1px solid rgba(180, 35, 24, 0.28)", padding: "4px 9px", borderRadius: "999px", fontSize: "11.5px", fontWeight: 850, display: "inline-flex", alignItems: "center", gap: "4px" }}>
                               🚫 Suspended
                             </span>
                           )}
@@ -2925,15 +2984,14 @@ export default function AdminDashboard() {
                               type="button"
                               onClick={() => toggleInstructorApproval(instructor.id)}
                               style={{
-                                background: isApproved ? "#FFF5F5" : "#173F35",
-                                color: isApproved ? "#991B1B" : "#FFFFFF",
-                                border: isApproved ? "1px solid #FCA5A5" : "1px solid #173F35",
+                                background: isApproved ? "var(--tm3-danger-soft)" : "var(--tm3-green-900)",
+                                color: isApproved ? "var(--tm3-danger)" : "#FFFFFF",
+                                border: isApproved ? "1px solid rgba(180, 35, 24, 0.32)" : "1px solid var(--tm3-green-900)",
                                 borderRadius: "7px",
                                 padding: "5px 10px",
                                 fontSize: "11.5px",
                                 fontWeight: 800,
                                 cursor: "pointer",
-                                transition: "all 0.15s ease",
                               }}
                               title={isApproved ? "Click to revoke portal login access" : "Click to approve and activate portal login"}
                             >
@@ -3151,17 +3209,19 @@ export default function AdminDashboard() {
 
           <div style={enquiryHeaderActions}>
             <button
+              type="button"
               onClick={() => {
                 setSelectedEnrollmentCourseId(
                   publishedCourses[0] ? String(publishedCourses[0].id) : ""
                 );
                 setEnrollmentRows([]);
                 setManualStudent(emptyEnrollmentRow);
+                setModalError("");
                 setShowEnrollmentForm(true);
               }}
               style={largeActionButton}
             >
-              + Enroll Student(s)
+              + Enrol Student(s)
             </button>
             <span style={enquiryCount}>{enrollments.length} student(s)</span>
           </div>
@@ -3169,7 +3229,7 @@ export default function AdminDashboard() {
 
         {enrollments.length === 0 ? (
           <div style={emptyEnquiry}>
-            No students enrolled yet. Use the Enroll Student(s) button above
+            No students enrolled yet. Use the Enrol Student(s) button above
             after payment is received.
           </div>
         ) : (
@@ -3366,9 +3426,9 @@ export default function AdminDashboard() {
       </section>
 
       {selectedEnquiry && (
-        <div className="tm3-admin-modal-backdrop" style={modalBackdrop}>
-          <div className="tm3-admin-message-modal" style={messageModal}>
-            <button onClick={() => setSelectedEnquiry(null)} style={modalCloseButton}>×</button>
+        <div className="tm3-admin-modal-backdrop" style={modalBackdrop} onClick={(event) => { if (event.target === event.currentTarget) setSelectedEnquiry(null); }}>
+          <div ref={enquiryModalRef as React.RefObject<HTMLDivElement>} className="tm3-admin-message-modal" style={messageModal} role="dialog" aria-modal="true" aria-label="Enquiry message">
+            <button type="button" onClick={() => setSelectedEnquiry(null)} style={modalCloseButton} aria-label="Close enquiry modal">×</button>
             <div style={eyebrow}>ENQUIRY MESSAGE</div>
             <h2 style={modalTitle}>{selectedEnquiry.name}</h2>
             <p style={modalSubTitle}>{selectedEnquiry.courseTitle}</p>
@@ -3538,6 +3598,7 @@ function TaxonomyAdminPanel({
   const [newValue, setNewValue] = useState("");
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [editingValue, setEditingValue] = useState("");
+  const [taxonomyError, setTaxonomyError] = useState("");
 
   const isLevels = mode === "levels";
   const isCategories = mode === "categories";
@@ -3573,9 +3634,10 @@ function TaxonomyAdminPanel({
     const clean = newValue.trim();
 
     if (!clean) {
-      alert(`Please enter a ${title.toLowerCase().replace(/s$/, "")}.`);
+      setTaxonomyError(`Please enter a ${title.toLowerCase().replace(/s$/, "")}.`);
       return;
     }
+    setTaxonomyError("");
 
     if (isLevels) {
       updateTaxonomy({ ...taxonomy, levels: uniqueCategoryList([...taxonomy.levels, clean]) });
@@ -3616,9 +3678,10 @@ function TaxonomyAdminPanel({
     const oldValue = list[index] || "";
 
     if (!clean) {
-      alert(`${title.replace(/s$/, "")} cannot be empty.`);
+      setTaxonomyError(`${title.replace(/s$/, "")} cannot be empty.`);
       return;
     }
+    setTaxonomyError("");
 
     if (clean === oldValue) {
       resetEditing();
@@ -3733,6 +3796,7 @@ function TaxonomyAdminPanel({
           <h3 style={miniPanelTitle}>
             {mode === "themes" ? `${selectedCategory} Themes` : title}
           </h3>
+          <InlineNotice message={taxonomyError} tone="error" onDismiss={() => setTaxonomyError("")} />
 
           <div style={categoryAddRow}>
             <input
@@ -3798,6 +3862,8 @@ function LearningVideoAdminPanel() {
   const [form, setForm] = useState<LearningVideoForm>(emptyLearningVideoForm);
   const [editId, setEditId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  const [videoError, setVideoError] = useState("");
+  const [pendingDeleteVideoId, setPendingDeleteVideoId] = useState<number | null>(null);
 
   const saveVideos = (updated: LearningVideo[]) => {
     setVideos(updated);
@@ -3807,18 +3873,20 @@ function LearningVideoAdminPanel() {
   const resetForm = () => {
     setForm(emptyLearningVideoForm);
     setEditId(null);
+    setVideoError("");
   };
 
   const createOrUpdateVideo = async () => {
     if (!form.title.trim()) {
-      alert("Please enter the video title.");
+      setVideoError("Please enter the video title.");
       return;
     }
 
     if (!form.youtubeUrl.trim()) {
-      alert("Please paste the YouTube unlisted video link.");
+      setVideoError("Please paste the YouTube unlisted video link.");
       return;
     }
+    setVideoError("");
 
     const videoData: LearningVideo = normalizeVideo({
       ...form,
@@ -3839,13 +3907,14 @@ function LearningVideoAdminPanel() {
       }
       resetForm();
     } catch (error) {
-      alert(error instanceof Error ? error.message : "Could not save the learning video.");
+      setVideoError(error instanceof Error ? error.message : "Could not save the learning video.");
     } finally {
       setSaving(false);
     }
   };
 
   const editVideo = (video: LearningVideo) => {
+    setVideoError("");
     setEditId(video.id);
     setForm({
       title: video.title,
@@ -3860,14 +3929,20 @@ function LearningVideoAdminPanel() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const deleteVideo = async (id: number) => {
-    if (!window.confirm("Delete this learning video?")) return;
+  const deleteVideo = (id: number) => {
+    setPendingDeleteVideoId(id);
+  };
+
+  const confirmDeleteVideo = async () => {
+    if (pendingDeleteVideoId === null) return;
+    const id = pendingDeleteVideoId;
+    setPendingDeleteVideoId(null);
     try {
       await deleteAdminMediaRecord("Learning_Videos", id);
       saveVideos(videos.filter((video) => video.id !== id));
       if (editId === id) resetForm();
     } catch (error) {
-      alert(error instanceof Error ? error.message : "Could not delete the learning video.");
+      setVideoError(error instanceof Error ? error.message : "Could not delete the learning video.");
     }
   };
 
@@ -3890,6 +3965,7 @@ function LearningVideoAdminPanel() {
           <h3 style={miniPanelTitle}>
             {editId ? "Edit Learning Video" : "Add Learning Video"}
           </h3>
+          <InlineNotice message={videoError} tone="error" onDismiss={() => setVideoError("")} />
 
           <Field label="Video Title">
             <input
@@ -3962,8 +4038,11 @@ function LearningVideoAdminPanel() {
             value={form.thumbnailUrl}
             fileName={getFileNameFromPath(form.thumbnailUrl || "", "video-thumbnail")}
             onSelect={(file) =>
-              readUploadFile(file, "image", (dataUrl) =>
-                setForm({ ...form, thumbnailUrl: dataUrl })
+              readUploadFile(
+                file,
+                "image",
+                (dataUrl) => setForm({ ...form, thumbnailUrl: dataUrl }),
+                setVideoError
               )
             }
             onRemove={() => setForm({ ...form, thumbnailUrl: defaultImage })}
@@ -4011,10 +4090,18 @@ function LearningVideoAdminPanel() {
             meta: `${video.category} · ${video.theme || "General"} · ${video.status}`,
             description: video.description,
             onEdit: () => editVideo(video),
-            onDelete: () => void deleteVideo(video.id),
+            onDelete: () => deleteVideo(video.id),
           }))}
         />
       </div>
+      <ConfirmModal
+        open={pendingDeleteVideoId !== null}
+        title="Delete learning video"
+        message="Delete this learning video from the catalogue?"
+        confirmLabel="Delete Video"
+        onConfirm={() => void confirmDeleteVideo()}
+        onCancel={() => setPendingDeleteVideoId(null)}
+      />
     </section>
   );
 }
@@ -4041,6 +4128,8 @@ function AcademyEventAdminPanel({
   });
   const [editId, setEditId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  const [eventError, setEventError] = useState("");
+  const [pendingDeleteItemId, setPendingDeleteItemId] = useState<number | null>(null);
   const formAnchorId = `${kind.toLowerCase()}-admin-form`;
   const mediaTableName = kind === "Webinar" ? "Webinars" : "Workshops";
 
@@ -4052,6 +4141,7 @@ function AcademyEventAdminPanel({
   const resetForm = () => {
     setForm({ ...emptyAcademyEventForm, status: "Upcoming" });
     setEditId(null);
+    setEventError("");
   };
 
   const getLinkedInstructorNames = (instructorIds: number[]) =>
@@ -4070,9 +4160,10 @@ function AcademyEventAdminPanel({
 
   const createOrUpdateItem = async () => {
     if (!form.title.trim()) {
-      alert(`Please enter the ${kind.toLowerCase()} title.`);
+      setEventError(`Please enter the ${kind.toLowerCase()} title.`);
       return;
     }
+    setEventError("");
 
     const linkedInstructorNames = getLinkedInstructorNames(form.instructorIds);
 
@@ -4101,7 +4192,7 @@ function AcademyEventAdminPanel({
       }
       resetForm();
     } catch (error) {
-      alert(error instanceof Error ? error.message : `Could not save the ${kind.toLowerCase()}.`);
+      setEventError(error instanceof Error ? error.message : `Could not save the ${kind.toLowerCase()}.`);
     } finally {
       setSaving(false);
     }
@@ -4143,18 +4234,24 @@ function AcademyEventAdminPanel({
       saveItems(items.map((current) => (current.id === item.id ? saved : current)));
       if (editId === item.id) setForm((current) => ({ ...current, status }));
     } catch (error) {
-      alert(error instanceof Error ? error.message : `Could not update the ${kind.toLowerCase()}.`);
+      setEventError(error instanceof Error ? error.message : `Could not update the ${kind.toLowerCase()}.`);
     }
   };
 
-  const deleteItem = async (id: number) => {
-    if (!window.confirm(`Delete this ${kind.toLowerCase()}?`)) return;
+  const deleteItem = (id: number) => {
+    setPendingDeleteItemId(id);
+  };
+
+  const confirmDeleteItem = async () => {
+    if (pendingDeleteItemId === null) return;
+    const id = pendingDeleteItemId;
+    setPendingDeleteItemId(null);
     try {
       await deleteAdminMediaRecord(mediaTableName, id);
       saveItems(items.filter((item) => item.id !== id));
       if (editId === id) resetForm();
     } catch (error) {
-      alert(error instanceof Error ? error.message : `Could not delete the ${kind.toLowerCase()}.`);
+      setEventError(error instanceof Error ? error.message : `Could not delete the ${kind.toLowerCase()}.`);
     }
   };
 
@@ -4192,6 +4289,7 @@ function AcademyEventAdminPanel({
           <h3 style={miniPanelTitle}>
             {editId ? `Edit ${kind}` : `Add ${kind}`}
           </h3>
+          <InlineNotice message={eventError} tone="error" onDismiss={() => setEventError("")} />
 
           <Field label={`${kind} Title`}>
             <input
@@ -4343,8 +4441,11 @@ function AcademyEventAdminPanel({
             value={form.imageUrl}
             fileName={getFileNameFromPath(form.imageUrl || "", `${kind.toLowerCase()}-banner`)}
             onSelect={(file) =>
-              readUploadFile(file, "image", (dataUrl) =>
-                setForm({ ...form, imageUrl: dataUrl })
+              readUploadFile(
+                file,
+                "image",
+                (dataUrl) => setForm({ ...form, imageUrl: dataUrl }),
+                setEventError
               )
             }
             onRemove={() => setForm({ ...form, imageUrl: defaultImage })}
@@ -4368,7 +4469,7 @@ function AcademyEventAdminPanel({
             emptyText={`No upcoming ${titleLabel.toLowerCase()} added yet.`}
             items={upcomingItems}
             onEdit={editItem}
-            onDelete={(id) => void deleteItem(id)}
+            onDelete={(id) => deleteItem(id)}
             onStatusChange={(item, status) => void moveItemStatus(item, status)}
           />
 
@@ -4377,7 +4478,7 @@ function AcademyEventAdminPanel({
             emptyText={`No completed ${titleLabel.toLowerCase()} added yet.`}
             items={completedItems}
             onEdit={editItem}
-            onDelete={(id) => void deleteItem(id)}
+            onDelete={(id) => deleteItem(id)}
             onStatusChange={(item, status) => void moveItemStatus(item, status)}
           />
 
@@ -4387,12 +4488,20 @@ function AcademyEventAdminPanel({
               emptyText=""
               items={draftItems}
               onEdit={editItem}
-              onDelete={(id) => void deleteItem(id)}
+              onDelete={(id) => deleteItem(id)}
               onStatusChange={(item, status) => void moveItemStatus(item, status)}
             />
           )}
         </div>
       </div>
+      <ConfirmModal
+        open={pendingDeleteItemId !== null}
+        title={`Delete ${kind.toLowerCase()}`}
+        message={`Delete this ${kind.toLowerCase()} from the schedule?`}
+        confirmLabel={`Delete ${kind}`}
+        onConfirm={() => void confirmDeleteItem()}
+        onCancel={() => setPendingDeleteItemId(null)}
+      />
     </section>
   );
 }
@@ -4449,6 +4558,7 @@ function EventRegistrationAdminPanel() {
   const [registrations, setRegistered] = useState<EventRegistration[]>(
     loadEventRegistered
   );
+  const [regError, setRegError] = useState("");
 
   const saveRegistered = (updated: EventRegistration[]) => {
     const previous = registrations;
@@ -4466,7 +4576,7 @@ function EventRegistrationAdminPanel() {
       ...deletedIds.map((id) => deleteAdminRecord("Event_Registrations", id)),
     ]).catch((error) => {
       console.error("Could not update registrations.", error);
-      alert(error instanceof Error ? error.message : "Could not update registrations.");
+      setRegError(error instanceof Error ? error.message : "Could not update registrations.");
     });
   };
 
@@ -4555,6 +4665,7 @@ function EventRegistrationAdminPanel() {
           <span style={enquiryCount}>{registrations.length} registered</span>
         </div>
       </div>
+      <InlineNotice message={regError} tone="error" onDismiss={() => setRegError("")} />
 
       {registrations.length === 0 ? (
         <div style={emptyEnquiry}>
@@ -4935,34 +5046,36 @@ function getFileNameFromPath(value: string, fallback: string) {
 function readUploadFile(
   file: File | undefined,
   expected: "image" | "pdf",
-  setter: (dataUrl: string, fileName: string) => void
+  setter: (dataUrl: string, fileName: string) => void,
+  onError?: (message: string) => void
 ) {
   if (!file) return;
   if (expected === "image" && !file.type.startsWith("image/")) {
-    alert("Please upload an image file.");
+    onError?.("Please upload an image file.");
     return;
   }
   if (expected === "pdf" && file.type !== "application/pdf") {
-    alert("Please upload a PDF file.");
+    onError?.("Please upload a PDF file.");
     return;
   }
   if (file.size > 5 * 1024 * 1024) {
-    alert("Please upload a file smaller than 5 MB.");
+    onError?.("Please upload a file smaller than 5 MB.");
     return;
   }
+  onError?.("");
   const reader = new FileReader();
   reader.onload = () => setter(String(reader.result), file.name);
   reader.readAsDataURL(file);
 }
 
 const headerSection: CSSProperties = { maxWidth: "1280px", margin: "0 auto", padding: "38px 48px 20px", display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(340px, 430px)", gap: "28px", alignItems: "center" };
-const eyebrow: CSSProperties = { color: "#8A661E", fontSize: "12px", fontWeight: 900, letterSpacing: "1.5px", marginBottom: "7px" };
+const eyebrow: CSSProperties = { color: "var(--tm3-gold-dark)", fontSize: "12px", fontWeight: 900, letterSpacing: "1.5px", marginBottom: "7px" };
 const pageTitle: CSSProperties = { color: "var(--tm-ink)", fontFamily: "var(--tm-font-display)", fontSize: "clamp(34px, 4vw, 48px)", lineHeight: "1.04", letterSpacing: "-1.5px", margin: "0" };
-const pageText: CSSProperties = { color: "#53665E", fontSize: "18px", lineHeight: "1.7", margin: 0 };
+const pageText: CSSProperties = { color: "var(--tm3-text-soft)", fontSize: "18px", lineHeight: "1.7", margin: 0 };
 const adminSidePanel: CSSProperties = { display: "grid", gap: "10px", padding: "12px", border: "1px solid var(--tm-border)", borderRadius: "var(--tm-radius-xl)", background: "var(--tm-surface)", boxShadow: "var(--tm-shadow-md)" };
 const summaryPanel: CSSProperties = { background: "var(--tm-forest-50)", border: "1px solid var(--tm-border)", borderRadius: "var(--tm-radius-lg)", padding: "12px 14px", display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "10px", alignItems: "center" };
-const summaryBox: CSSProperties = { display: "flex", flexDirection: "column", gap: "2px", textAlign: "center", lineHeight: "1.15", color: "#173F35" };
-const logoutButton: CSSProperties = { background: "var(--tm-danger-soft)", color: "var(--tm-danger)", border: "1px solid #e8baba", padding: "10px 14px", borderRadius: "var(--tm-radius-md)", cursor: "pointer", fontWeight: 850 };
+const summaryBox: CSSProperties = { display: "flex", flexDirection: "column", gap: "2px", textAlign: "center", lineHeight: "1.15", color: "var(--tm3-ink)" };
+const logoutButton: CSSProperties = { background: "var(--tm-danger-soft)", color: "var(--tm-danger)", border: "1px solid var(--tm3-border)", padding: "10px 14px", borderRadius: "var(--tm-radius-md)", cursor: "pointer", fontWeight: 850 };
 const adminHeaderActionRow: CSSProperties = { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" };
 const homeButton: CSSProperties = { background: "var(--tm-surface)", color: "var(--tm-forest-900)", border: "1px solid var(--tm-border)", padding: "10px 14px", borderRadius: "var(--tm-radius-md)", cursor: "pointer", fontWeight: 850, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "7px" };
 const adminTabs: CSSProperties = {
@@ -5024,20 +5137,20 @@ const adminLearningDropdownMenu: CSSProperties = {
   top: "44px",
   left: 0,
   minWidth: "220px",
-  background: "#FFFFFF",
-  border: "1px solid #E8E1D2",
+  background: "var(--tm3-surface)",
+  border: "1px solid var(--tm3-border)",
   borderRadius: "14px",
   padding: "8px",
   display: "grid",
   gap: "6px",
-  boxShadow: "0 18px 38px rgba(23,63,53,0.18)",
+  boxShadow: "var(--tm3-shadow-md)",
   zIndex: 80,
 };
 
 const adminDropdownItem: CSSProperties = {
-  background: "#FBFAF6",
-  color: "#173F35",
-  border: "1px solid #E8E1D2",
+  background: "var(--tm3-surface-muted)",
+  color: "var(--tm3-ink)",
+  border: "1px solid var(--tm3-border)",
   borderRadius: "10px",
   padding: "10px 12px",
   cursor: "pointer",
@@ -5047,8 +5160,8 @@ const adminDropdownItem: CSSProperties = {
 
 const activeAdminDropdownItem: CSSProperties = {
   ...adminDropdownItem,
-  background: "#DDE9E2",
-  border: "1px solid #C8DBD1",
+  background: "var(--tm3-green-100)",
+  border: "1px solid var(--tm3-border-strong)",
 };
 
 const eventStatusSummary: CSSProperties = {
@@ -5059,14 +5172,14 @@ const eventStatusSummary: CSSProperties = {
 };
 
 const eventStatusPill: CSSProperties = {
-  background: "#DDE9E2",
-  border: "1px solid #C8DBD1",
+  background: "var(--tm3-green-100)",
+  border: "1px solid var(--tm3-border-strong)",
   borderRadius: "14px",
   padding: "10px 12px",
   display: "grid",
   gap: "3px",
   textAlign: "center",
-  color: "#173F35",
+  color: "var(--tm3-ink)",
 };
 
 const overviewSection: CSSProperties = {
@@ -5094,7 +5207,7 @@ const overviewTitle: CSSProperties = {
 };
 
 const overviewText: CSSProperties = {
-  color: "#53665E",
+  color: "var(--tm3-text-soft)",
   fontSize: "16px",
   lineHeight: "1.65",
   margin: 0,
@@ -5136,11 +5249,11 @@ const overviewMetricRow: CSSProperties = {
 };
 
 const overviewNoteCard: CSSProperties = {
-  background: "#DDE9E2",
-  border: "1px solid #C9DDD3",
+  background: "var(--tm3-green-100)",
+  border: "1px solid var(--tm3-border-strong)",
   borderRadius: "16px",
   padding: "16px 20px",
-  color: "#173F35",
+  color: "var(--tm3-ink)",
   display: "flex",
   gap: "8px",
   alignItems: "center",
@@ -5158,32 +5271,32 @@ const adminActionSection: CSSProperties = {
 };
 
 const actionCard: CSSProperties = {
-  background: "#FFFFFF",
-  border: "1px solid #E8E1D2",
+  background: "var(--tm3-surface)",
+  border: "1px solid var(--tm3-border)",
   borderRadius: "22px",
   padding: "30px",
-  boxShadow: "0 14px 36px rgba(23,63,53,0.07)",
+  boxShadow: "var(--tm3-shadow-sm)",
   display: "grid",
   gap: "14px",
   alignContent: "start",
 };
 
 const actionCardTitle: CSSProperties = {
-  color: "#173F35",
+  color: "var(--tm3-ink)",
   fontSize: "28px",
   lineHeight: "1.2",
   margin: 0,
 };
 
 const actionCardText: CSSProperties = {
-  color: "#53665E",
+  color: "var(--tm3-text-soft)",
   fontSize: "16px",
   lineHeight: "1.65",
   margin: 0,
 };
 
 const largeActionButton: CSSProperties = {
-  background: "#173F35",
+  background: "var(--tm3-green-900)",
   color: "#FFFFFF",
   border: "none",
   padding: "15px 20px",
@@ -5195,14 +5308,15 @@ const largeActionButton: CSSProperties = {
 };
 
 const largeFormModal: CSSProperties = {
-  background: "#F7F8F5",
+  background: "var(--tm3-canvas)",
+  border: "1px solid var(--tm3-border)",
   borderRadius: "22px",
   width: "min(980px, 95vw)",
   maxHeight: "88vh",
   overflow: "auto",
   position: "relative",
   padding: "18px",
-  boxShadow: "0 24px 80px rgba(0,0,0,0.30)",
+  boxShadow: "var(--tm3-shadow-lg)",
 };
 
 const formModalClose: CSSProperties = {
@@ -5210,14 +5324,14 @@ const formModalClose: CSSProperties = {
   top: "0",
   marginLeft: "auto",
   marginBottom: "10px",
-  background: "#FFFFFF",
-  border: "1px solid #E8E1D2",
+  background: "var(--tm3-surface)",
+  border: "1px solid var(--tm3-border)",
   borderRadius: "50%",
   width: "40px",
   height: "40px",
   fontSize: "26px",
   cursor: "pointer",
-  color: "#173F35",
+  color: "var(--tm3-ink)",
   display: "block",
   zIndex: 2,
 };
@@ -5225,19 +5339,19 @@ const formModalClose: CSSProperties = {
 const contentAdminLayout: CSSProperties = { display: "grid", gridTemplateColumns: "minmax(380px, 0.9fr) minmax(420px, 1.1fr)", gap: "18px", alignItems: "start" };
 const categoryAdminLayout: CSSProperties = { display: "grid", gridTemplateColumns: "260px 1fr", gap: "18px", alignItems: "start" };
 const taxonomySinglePanel: CSSProperties = { maxWidth: "900px", margin: "0 auto" };
-const categoryGroupList: CSSProperties = { background: "#FFFFFF", border: "1px solid #E8E1D2", borderRadius: "18px", padding: "12px", display: "grid", gap: "8px", boxShadow: "0 12px 26px rgba(23,63,53,0.06)" };
-const categoryGroupButton: CSSProperties = { background: "#FBFAF6", color: "#173F35", border: "1px solid #E8E1D2", borderRadius: "12px", padding: "12px", cursor: "pointer", fontWeight: 900, textAlign: "left" };
-const activeCategoryGroupButton: CSSProperties = { ...categoryGroupButton, background: "#173F35", color: "#FFFFFF", border: "1px solid #173F35" };
+const categoryGroupList: CSSProperties = { background: "var(--tm3-surface)", border: "1px solid var(--tm3-border)", borderRadius: "18px", padding: "12px", display: "grid", gap: "8px", boxShadow: "var(--tm3-shadow-sm)" };
+const categoryGroupButton: CSSProperties = { background: "var(--tm3-surface-muted)", color: "var(--tm3-ink)", border: "1px solid var(--tm3-border)", borderRadius: "12px", padding: "12px", cursor: "pointer", fontWeight: 900, textAlign: "left" };
+const activeCategoryGroupButton: CSSProperties = { ...categoryGroupButton, background: "var(--tm3-green-900)", color: "#FFFFFF", border: "1px solid var(--tm3-green-900)" };
 const categoryAddRow: CSSProperties = { display: "grid", gridTemplateColumns: "1fr auto", gap: "10px", alignItems: "center", marginBottom: "14px" };
 const categoryRows: CSSProperties = { display: "grid", gap: "9px" };
 const categoryRow: CSSProperties = { display: "grid", gridTemplateColumns: "1fr auto", gap: "10px", alignItems: "center" };
 const categoryActionRow: CSSProperties = { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "6px", flexWrap: "nowrap" };
 const fixedValueBox: CSSProperties = {
-  background: "#FBFAF6",
-  border: "1px solid #D8D2C3",
+  background: "var(--tm3-surface-muted)",
+  border: "1px solid var(--tm3-border)",
   borderRadius: "11px",
   padding: "13px 14px",
-  color: "#173F35",
+  color: "var(--tm3-ink)",
   fontWeight: 900,
   fontSize: "15px",
   lineHeight: "1.15",
@@ -5247,14 +5361,14 @@ const fixedValueBox: CSSProperties = {
   justifyContent: "center",
 };
 const eventListStack: CSSProperties = { display: "grid", gridTemplateColumns: "1fr", gap: "14px" };
-const eventListCard: CSSProperties = { background: "#FFFFFF", border: "1px solid #E8E1D2", borderRadius: "18px", padding: "14px", boxShadow: "0 12px 26px rgba(23,63,53,0.06)" };
+const eventListCard: CSSProperties = { background: "var(--tm3-surface)", border: "1px solid var(--tm3-border)", borderRadius: "18px", padding: "14px", boxShadow: "var(--tm3-shadow-sm)" };
 const eventListHeader: CSSProperties = { display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", marginBottom: "10px" };
-const eventListTitle: CSSProperties = { color: "#173F35", fontSize: "18px", margin: 0, lineHeight: "1.1" };
-const eventListCount: CSSProperties = { background: "#DDE9E2", border: "1px solid #C8DBD1", borderRadius: "999px", minWidth: "32px", height: "32px", display: "grid", placeItems: "center", color: "#173F35", fontWeight: 900 };
+const eventListTitle: CSSProperties = { color: "var(--tm3-ink)", fontSize: "18px", margin: 0, lineHeight: "1.1" };
+const eventListCount: CSSProperties = { background: "var(--tm3-green-100)", border: "1px solid var(--tm3-border-strong)", borderRadius: "999px", minWidth: "32px", height: "32px", display: "grid", placeItems: "center", color: "var(--tm3-ink)", fontWeight: 900 };
 const eventListItems: CSSProperties = { display: "grid", gap: "10px" };
 const eventListItem: CSSProperties = {
-  background: "#FBFAF6",
-  border: "1px solid #E8E1D2",
+  background: "var(--tm3-surface-muted)",
+  border: "1px solid var(--tm3-border)",
   borderRadius: "14px",
   padding: "13px",
   display: "grid",
@@ -5263,19 +5377,19 @@ const eventListItem: CSSProperties = {
   alignItems: "stretch",
   textAlign: "left",
 };
-const eventListEmpty: CSSProperties = { border: "1px dashed #C8DBD1", background: "#FBFAF6", borderRadius: "14px", padding: "18px", textAlign: "center", color: "#53665E", fontWeight: 800 };
-const contentFormCard: CSSProperties = { background: "#FFFFFF", border: "1px solid #E8E1D2", borderRadius: "20px", padding: "20px", boxShadow: "0 14px 32px rgba(23,63,53,0.06)" };
+const eventListEmpty: CSSProperties = { border: "1px dashed var(--tm3-border-strong)", background: "var(--tm3-surface-muted)", borderRadius: "14px", padding: "18px", textAlign: "center", color: "var(--tm3-text-soft)", fontWeight: 800 };
+const contentFormCard: CSSProperties = { background: "var(--tm3-surface)", border: "1px solid var(--tm3-border)", borderRadius: "20px", padding: "20px", boxShadow: "var(--tm3-shadow-sm)" };
 const contentListCard: CSSProperties = { display: "grid", gap: "12px" };
-const contentListItem: CSSProperties = { background: "#FFFFFF", border: "1px solid #E8E1D2", borderRadius: "16px", padding: "16px", display: "grid", gridTemplateColumns: "1fr auto", gap: "14px", alignItems: "center", textAlign: "left" };
+const contentListItem: CSSProperties = { background: "var(--tm3-surface)", border: "1px solid var(--tm3-border)", borderRadius: "16px", padding: "16px", display: "grid", gridTemplateColumns: "1fr auto", gap: "14px", alignItems: "center", textAlign: "left" };
 const contentItemTitle: CSSProperties = {
-  color: "#173F35",
+  color: "var(--tm3-ink)",
   fontSize: "17px",
   lineHeight: "1.25",
   display: "block",
   width: "100%",
 };
 const contentItemMeta: CSSProperties = {
-  color: "#8A661E",
+  color: "var(--tm3-gold-dark)",
   fontWeight: 900,
   margin: "6px 0 5px",
   fontSize: "13px",
@@ -5283,57 +5397,57 @@ const contentItemMeta: CSSProperties = {
   lineHeight: "1.35",
 };
 const contentItemText: CSSProperties = {
-  color: "#53665E",
+  color: "var(--tm3-text-soft)",
   margin: 0,
   lineHeight: "1.45",
   fontSize: "14px",
   width: "100%",
 };
-const panel: CSSProperties = { background: "#FFFFFF", border: "1px solid #E8E1D2", borderRadius: "20px", padding: "22px", boxShadow: "0 14px 36px rgba(23,63,53,0.07)" };
-const compactPanel: CSSProperties = { background: "#FFFFFF", border: "1px solid #E8E1D2", borderRadius: "20px", padding: "22px", boxShadow: "0 14px 36px rgba(23,63,53,0.07)" };
-const compactFormHeading: CSSProperties = { display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "18px", paddingBottom: "14px", marginBottom: "16px", borderBottom: "1px solid #ECE6DA" };
-const compactPanelTitle: CSSProperties = { color: "#173F35", margin: "0 0 5px", fontSize: "26px", lineHeight: "1.1" };
-const compactPanelNote: CSSProperties = { color: "#60736B", margin: 0, fontSize: "13px", lineHeight: "1.5", maxWidth: "720px" };
+const panel: CSSProperties = { background: "var(--tm3-surface)", border: "1px solid var(--tm3-border)", borderRadius: "20px", padding: "22px", boxShadow: "var(--tm3-shadow-sm)" };
+const compactPanel: CSSProperties = { background: "var(--tm3-surface)", border: "1px solid var(--tm3-border)", borderRadius: "20px", padding: "22px", boxShadow: "var(--tm3-shadow-sm)" };
+const compactFormHeading: CSSProperties = { display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "18px", paddingBottom: "14px", marginBottom: "16px", borderBottom: "1px solid var(--tm3-border)" };
+const compactPanelTitle: CSSProperties = { color: "var(--tm3-ink)", margin: "0 0 5px", fontSize: "26px", lineHeight: "1.1" };
+const compactPanelNote: CSSProperties = { color: "var(--tm3-text-soft)", margin: 0, fontSize: "13px", lineHeight: "1.5", maxWidth: "720px" };
 const compactFormGrid: CSSProperties = { display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", columnGap: "12px", rowGap: "0" };
-const subPanel: CSSProperties = { background: "#FBFAF6", border: "1px solid #E8E1D2", borderRadius: "16px", padding: "16px", margin: "16px 0" };
-const subPanelTitle: CSSProperties = { color: "#173F35", margin: "0 0 14px" };
-const sectionNote: CSSProperties = { color: "#53665E", fontSize: "14px", lineHeight: "1.45", margin: "6px 0 0" };
-const panelTitle: CSSProperties = { color: "#173F35", margin: "0 0 18px" };
-const fieldBlock: CSSProperties = { display: "grid", gap: "6px", color: "#35584D", fontSize: "13px", fontWeight: 800, marginBottom: "12px", textAlign: "left" };
+const subPanel: CSSProperties = { background: "var(--tm3-surface-muted)", border: "1px solid var(--tm3-border)", borderRadius: "16px", padding: "16px", margin: "16px 0" };
+const subPanelTitle: CSSProperties = { color: "var(--tm3-ink)", margin: "0 0 14px" };
+const sectionNote: CSSProperties = { color: "var(--tm3-text-soft)", fontSize: "14px", lineHeight: "1.45", margin: "6px 0 0" };
+const panelTitle: CSSProperties = { color: "var(--tm3-ink)", margin: "0 0 18px" };
+const fieldBlock: CSSProperties = { display: "grid", gap: "6px", color: "var(--tm3-ink)", fontSize: "13px", fontWeight: 800, marginBottom: "12px", textAlign: "left" };
 const twoColumn: CSSProperties = { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" };
 const outcomeInputGrid: CSSProperties = { display: "grid", gridTemplateColumns: "1fr", gap: "3px" };
-const learningOutcomeHeader: CSSProperties = { display: "grid", gap: "4px", color: "#173F35", fontSize: "14px", fontWeight: 900, marginBottom: "10px" };
-const inputStyle: CSSProperties = { width: "100%", boxSizing: "border-box", padding: "11px 12px", borderRadius: "10px", border: "1px solid #D8D2C3", fontSize: "14px", outline: "none", background: "#FFFFFF" };
+const learningOutcomeHeader: CSSProperties = { display: "grid", gap: "4px", color: "var(--tm3-ink)", fontSize: "14px", fontWeight: 900, marginBottom: "10px" };
+const inputStyle: CSSProperties = { width: "100%", boxSizing: "border-box", padding: "11px 12px", borderRadius: "10px", border: "1px solid var(--tm3-border)", fontSize: "14px", outline: "2px solid transparent", background: "var(--tm3-surface)", color: "var(--tm3-ink)" };
 const compactInputStyle: CSSProperties = { ...inputStyle, padding: "10px 11px", minHeight: "40px" };
 const fileInputStyle: CSSProperties = { ...inputStyle, padding: "10px 12px" };
 const textareaStyle: CSSProperties = { ...inputStyle, minHeight: "88px", resize: "vertical" };
 const compactTextareaStyle: CSSProperties = { ...inputStyle, minHeight: "82px", resize: "vertical" };
-const helperText: CSSProperties = { color: "#53665E", marginTop: "-3px", marginBottom: "13px", fontSize: "12.5px" };
+const helperText: CSSProperties = { color: "var(--tm3-text-soft)", marginTop: "-3px", marginBottom: "13px", fontSize: "12.5px" };
 const mediaUploadGrid: CSSProperties = { display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "12px", margin: "4px 0 16px" };
 const mediaUploadGridTwo: CSSProperties = { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", margin: "2px 0 14px" };
-const uploadCard: CSSProperties = { display: "grid", gridTemplateColumns: "78px minmax(0, 1fr)", gap: "12px", alignItems: "center", minHeight: "112px", padding: "12px", border: "1px solid #DED8CA", borderRadius: "14px", background: "#FBFAF6" };
-const uploadCardPreview: CSSProperties = { width: "78px", height: "78px", display: "grid", placeItems: "center", overflow: "hidden", borderRadius: "12px", background: "#EEF3EF", border: "1px solid #D8E3DC" };
-const uploadIconBox: CSSProperties = { width: "46px", height: "46px", borderRadius: "12px", display: "grid", placeItems: "center", color: "#176553", background: "#E2EFE8" };
+const uploadCard: CSSProperties = { display: "grid", gridTemplateColumns: "78px minmax(0, 1fr)", gap: "12px", alignItems: "center", minHeight: "112px", padding: "12px", border: "1px solid var(--tm3-border)", borderRadius: "14px", background: "var(--tm3-surface-muted)" };
+const uploadCardPreview: CSSProperties = { width: "78px", height: "78px", display: "grid", placeItems: "center", overflow: "hidden", borderRadius: "12px", background: "var(--tm3-canvas)", border: "1px solid var(--tm3-border-strong)" };
+const uploadIconBox: CSSProperties = { width: "46px", height: "46px", borderRadius: "12px", display: "grid", placeItems: "center", color: "var(--tm3-green-700)", background: "var(--tm3-green-100)" };
 const uploadImagePreview: CSSProperties = { width: "100%", height: "100%", objectFit: "cover" };
 const uploadPortraitPreview: CSSProperties = { width: "100%", height: "100%", objectFit: "cover", objectPosition: "center top" };
 const uploadCardContent: CSSProperties = { minWidth: 0, display: "grid", gap: "10px" };
-const uploadCardTitle: CSSProperties = { display: "block", color: "#173F35", fontSize: "14px", lineHeight: "1.2" };
-const uploadCardDescription: CSSProperties = { margin: "3px 0 0", color: "#64766E", fontSize: "11.5px", lineHeight: "1.35" };
-const uploadFileName: CSSProperties = { display: "block", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginTop: "5px", color: "#8A661E", fontSize: "11.5px", fontWeight: 800 };
+const uploadCardTitle: CSSProperties = { display: "block", color: "var(--tm3-ink)", fontSize: "14px", lineHeight: "1.2" };
+const uploadCardDescription: CSSProperties = { margin: "3px 0 0", color: "var(--tm3-text-soft)", fontSize: "11.5px", lineHeight: "1.35" };
+const uploadFileName: CSSProperties = { display: "block", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginTop: "5px", color: "var(--tm3-gold-dark)", fontSize: "11.5px", fontWeight: 800 };
 const uploadActions: CSSProperties = { display: "flex", gap: "7px", alignItems: "center", flexWrap: "wrap" };
-const uploadButton: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "6px", minHeight: "34px", padding: "7px 10px", borderRadius: "9px", background: "#173F35", color: "#FFFFFF", cursor: "pointer", fontSize: "11.5px", fontWeight: 850 };
+const uploadButton: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "6px", minHeight: "34px", padding: "7px 10px", borderRadius: "9px", background: "var(--tm3-green-900)", color: "#FFFFFF", cursor: "pointer", fontSize: "11.5px", fontWeight: 850 };
 const hiddenFileInput: CSSProperties = { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clip: "rect(0,0,0,0)", whiteSpace: "nowrap" };
-const uploadRemoveButton: CSSProperties = { minHeight: "34px", padding: "7px 9px", borderRadius: "9px", background: "#FDE8E8", color: "#9B1C1C", border: "1px solid #F4C7C7", cursor: "pointer", fontSize: "11.5px", fontWeight: 850 };
-const stickyFormActions: CSSProperties = { position: "sticky", bottom: 0, display: "flex", gap: "9px", justifyContent: "flex-end", paddingTop: "14px", marginTop: "4px", borderTop: "1px solid #ECE6DA", background: "#FFFFFF" };
+const uploadRemoveButton: CSSProperties = { minHeight: "34px", padding: "7px 9px", borderRadius: "9px", background: "var(--tm3-danger-soft)", color: "var(--tm3-danger)", border: "1px solid rgba(180, 35, 24, 0.28)", cursor: "pointer", fontSize: "11.5px", fontWeight: 850 };
+const stickyFormActions: CSSProperties = { position: "sticky", bottom: 0, display: "flex", gap: "9px", justifyContent: "flex-end", paddingTop: "14px", marginTop: "4px", borderTop: "1px solid var(--tm3-border)", background: "var(--tm3-surface)" };
 const buttonRow: CSSProperties = { display: "flex", gap: "12px", flexWrap: "wrap" };
-const primaryButton: CSSProperties = { background: "#173F35", color: "white", border: "none", padding: "13px 18px", borderRadius: "11px", cursor: "pointer", fontWeight: 800 };
-const secondaryButton: CSSProperties = { background: "#DDE9E2", color: "#173F35", border: "1px solid #C9DDD3", padding: "13px 18px", borderRadius: "11px", cursor: "pointer", fontWeight: 800 };
-const plainButton: CSSProperties = { background: "#F7F8F5", color: "#53665E", border: "1px solid #D8D2C3", padding: "13px 18px", borderRadius: "11px", cursor: "pointer", fontWeight: 800 };
+const primaryButton: CSSProperties = { background: "var(--tm3-green-900)", color: "#FFFFFF", border: "none", padding: "13px 18px", borderRadius: "11px", cursor: "pointer", fontWeight: 800 };
+const secondaryButton: CSSProperties = { background: "var(--tm3-green-100)", color: "var(--tm3-ink)", border: "1px solid var(--tm3-border-strong)", padding: "13px 18px", borderRadius: "11px", cursor: "pointer", fontWeight: 800 };
+const plainButton: CSSProperties = { background: "var(--tm3-surface-muted)", color: "var(--tm3-text-soft)", border: "1px solid var(--tm3-border)", padding: "13px 18px", borderRadius: "11px", cursor: "pointer", fontWeight: 800 };
 const checkList: CSSProperties = {
   display: "grid",
   gap: "6px",
-  background: "#FBFAF6",
-  border: "1px solid #E8E1D2",
+  background: "var(--tm3-surface-muted)",
+  border: "1px solid var(--tm3-border)",
   borderRadius: "14px",
   padding: "10px",
   maxHeight: "142px",
@@ -5345,7 +5459,7 @@ const checkItem: CSSProperties = {
   display: "flex",
   gap: "9px",
   alignItems: "center",
-  color: "#173F35",
+  color: "var(--tm3-ink)",
   minHeight: "26px",
 };
 
@@ -5353,43 +5467,43 @@ const checkNameOnly: CSSProperties = {
   fontWeight: 800,
   fontSize: "14px",
   lineHeight: "1.15",
-  color: "#173F35",
+  color: "var(--tm3-ink)",
 };
 const wideSection: CSSProperties = { maxWidth: "1280px", margin: "0 auto", padding: "14px 48px 30px" };
 const sectionHeader: CSSProperties = { display: "flex", justifyContent: "space-between", alignItems: "center", gap: "16px", marginBottom: "14px" };
 const toolCategoryStrip: CSSProperties = { display: "grid", gridTemplateColumns: "repeat(6, minmax(130px, 1fr))", gap: "10px", margin: "0 0 16px" };
-const toolCategoryButton: CSSProperties = { background: "#FFFFFF", border: "1px solid #E8E1D2", borderRadius: "12px", padding: "10px 12px", color: "#173F35", cursor: "pointer", display: "grid", gap: "3px", textAlign: "center", fontWeight: 850 };
-const activeToolCategoryButton: CSSProperties = { ...toolCategoryButton, background: "#173F35", color: "#FFFFFF", border: "1px solid #173F35" };
+const toolCategoryButton: CSSProperties = { background: "var(--tm3-surface)", border: "1px solid var(--tm3-border)", borderRadius: "12px", padding: "10px 12px", color: "var(--tm3-ink)", cursor: "pointer", display: "grid", gap: "3px", textAlign: "center", fontWeight: 850 };
+const activeToolCategoryButton: CSSProperties = { ...toolCategoryButton, background: "var(--tm3-green-900)", color: "#FFFFFF", border: "1px solid var(--tm3-green-900)" };
 const toolAdminLayout: CSSProperties = { display: "grid", gridTemplateColumns: "360px 1fr", gap: "18px", alignItems: "start" };
-const toolFormCard: CSSProperties = { background: "#FFFFFF", border: "1px solid #E8E1D2", borderRadius: "16px", padding: "18px", boxShadow: "0 8px 20px rgba(23,63,53,0.04)" };
+const toolFormCard: CSSProperties = { background: "var(--tm3-surface)", border: "1px solid var(--tm3-border)", borderRadius: "16px", padding: "18px", boxShadow: "var(--tm3-shadow-sm)" };
 const toolListCard: CSSProperties = { ...toolFormCard };
-const miniPanelTitle: CSSProperties = { color: "#173F35", margin: "0 0 14px", fontSize: "20px" };
-const toolPreview: CSSProperties = { display: "flex", alignItems: "center", gap: "10px", background: "#FBFAF6", border: "1px solid #E8E1D2", borderRadius: "12px", padding: "10px 12px", marginBottom: "14px", color: "#173F35", fontWeight: 850 };
-const toolLogoPreview: CSSProperties = { width: "34px", height: "34px", objectFit: "contain", borderRadius: "8px", background: "#FFFFFF", border: "1px solid #E8E1D2" };
-const toolIconPreview: CSSProperties = { width: "34px", height: "34px", display: "flex", alignItems: "center", justifyContent: "center", borderRadius: "8px", background: "#DDE9E2", fontSize: "20px" };
+const miniPanelTitle: CSSProperties = { color: "var(--tm3-ink)", margin: "0 0 14px", fontSize: "20px" };
+const toolPreview: CSSProperties = { display: "flex", alignItems: "center", gap: "10px", background: "var(--tm3-surface-muted)", border: "1px solid var(--tm3-border)", borderRadius: "12px", padding: "10px 12px", marginBottom: "14px", color: "var(--tm3-ink)", fontWeight: 850 };
+const toolLogoPreview: CSSProperties = { width: "34px", height: "34px", objectFit: "contain", borderRadius: "8px", background: "var(--tm3-surface)", border: "1px solid var(--tm3-border)" };
+const toolIconPreview: CSSProperties = { width: "34px", height: "34px", display: "flex", alignItems: "center", justifyContent: "center", borderRadius: "8px", background: "var(--tm3-green-100)", fontSize: "20px" };
 const toolAdminList: CSSProperties = { display: "grid", gap: "10px" };
-const toolAdminItem: CSSProperties = { display: "grid", gridTemplateColumns: "48px 1fr auto", gap: "12px", alignItems: "center", background: "#FBFAF6", border: "1px solid #E8E1D2", borderRadius: "12px", padding: "10px" };
-const toolAdminLogoBox: CSSProperties = { width: "42px", height: "42px", borderRadius: "12px", background: "#DDE9E2", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "22px", overflow: "hidden" };
-const toolAdminLogo: CSSProperties = { width: "100%", height: "100%", objectFit: "contain", background: "#FFFFFF" };
+const toolAdminItem: CSSProperties = { display: "grid", gridTemplateColumns: "48px 1fr auto", gap: "12px", alignItems: "center", background: "var(--tm3-surface-muted)", border: "1px solid var(--tm3-border)", borderRadius: "12px", padding: "10px" };
+const toolAdminLogoBox: CSSProperties = { width: "42px", height: "42px", borderRadius: "12px", background: "var(--tm3-green-100)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "22px", overflow: "hidden" };
+const toolAdminLogo: CSSProperties = { width: "100%", height: "100%", objectFit: "contain", background: "var(--tm3-surface)" };
 
-const tableShell: CSSProperties = { background: "#FFFFFF", border: "1px solid #E8E1D2", borderRadius: "16px", overflowX: "auto", boxShadow: "0 10px 28px rgba(23,63,53,0.05)" };
+const tableShell: CSSProperties = { background: "var(--tm3-surface)", border: "1px solid var(--tm3-border)", borderRadius: "16px", overflowX: "auto", boxShadow: "var(--tm3-shadow-sm)" };
 const dataTable: CSSProperties = { width: "100%", borderCollapse: "collapse", tableLayout: "fixed" };
 const courseDataTable: CSSProperties = { ...dataTable, minWidth: "980px" };
 const instructorDataTable: CSSProperties = { ...dataTable, minWidth: "1080px", tableLayout: "auto" };
-const instructorTableShell: CSSProperties = { background: "#FFFFFF", border: "1px solid #E8E1D2", borderRadius: "16px", overflowX: "auto", boxShadow: "0 10px 28px rgba(23,63,53,0.05)" };
+const instructorTableShell: CSSProperties = { background: "var(--tm3-surface)", border: "1px solid var(--tm3-border)", borderRadius: "16px", overflowX: "auto", boxShadow: "var(--tm3-shadow-sm)" };
 const instructorGridColumns = "24% 21% 25% 21% 9%";
-const instructorGridHeader: CSSProperties = { display: "grid", gridTemplateColumns: instructorGridColumns, alignItems: "center", background: "#F5F2EA", color: "#173F35", fontSize: "11.5px", fontWeight: 900, letterSpacing: "0.55px", textTransform: "uppercase", borderBottom: "1px solid #E8E1D2" };
+const instructorGridHeader: CSSProperties = { display: "grid", gridTemplateColumns: instructorGridColumns, alignItems: "center", background: "var(--tm3-surface-muted)", color: "var(--tm3-ink)", fontSize: "11.5px", fontWeight: 900, letterSpacing: "0.55px", textTransform: "uppercase", borderBottom: "1px solid var(--tm3-border)" };
 const instructorGridHeaderCell: CSSProperties = { padding: "10px 8px", whiteSpace: "nowrap" };
-const instructorGridRow: CSSProperties = { display: "grid", gridTemplateColumns: instructorGridColumns, alignItems: "center", borderBottom: "1px solid #EEE8DB", minHeight: "66px" };
-const instructorGridCell: CSSProperties = { padding: "10px 8px", color: "#35584D", fontSize: "13px", minWidth: 0 };
+const instructorGridRow: CSSProperties = { display: "grid", gridTemplateColumns: instructorGridColumns, alignItems: "center", borderBottom: "1px solid var(--tm3-border)", minHeight: "66px" };
+const instructorGridCell: CSSProperties = { padding: "10px 8px", color: "var(--tm3-ink)", fontSize: "13px", minWidth: 0 };
 
-const tableHead: CSSProperties = { background: "#F5F2EA" };
-const tableHeaderCell: CSSProperties = { textAlign: "left", color: "#173F35", fontSize: "11.5px", letterSpacing: "0.55px", textTransform: "uppercase", padding: "10px 8px", borderBottom: "1px solid #E8E1D2", whiteSpace: "nowrap" };
-const professionalTableRow: CSSProperties = { borderBottom: "1px solid #EEE8DB" };
+const tableHead: CSSProperties = { background: "var(--tm3-surface-muted)" };
+const tableHeaderCell: CSSProperties = { textAlign: "left", color: "var(--tm3-ink)", fontSize: "11.5px", letterSpacing: "0.55px", textTransform: "uppercase", padding: "10px 8px", borderBottom: "1px solid var(--tm3-border)", whiteSpace: "nowrap" };
+const professionalTableRow: CSSProperties = { borderBottom: "1px solid var(--tm3-border)" };
 const professionalTableCell: CSSProperties = {
   padding: "10px 8px",
   verticalAlign: "middle",
-  color: "#35584D",
+  color: "var(--tm3-text-soft)",
   fontSize: "13px",
   textAlign: "left",
 };
@@ -5403,10 +5517,10 @@ const tableCourseCell: CSSProperties = {
   textAlign: "left",
 };
 const instructorIdentityCell: CSSProperties = { display: "flex", alignItems: "center", gap: "8px", minWidth: 0, padding: "10px 8px" };
-const tableThumb: CSSProperties = { width: "46px", height: "34px", borderRadius: "8px", backgroundSize: "cover", backgroundPosition: "center", backgroundColor: "#DDE9E2", flexShrink: 0 };
-const tablePhoto: CSSProperties = { width: "36px", height: "36px", borderRadius: "9px", backgroundSize: "cover", backgroundPosition: "center", backgroundColor: "#DDE9E2", flexShrink: 0 };
+const tableThumb: CSSProperties = { width: "46px", height: "34px", borderRadius: "8px", backgroundSize: "cover", backgroundPosition: "center", backgroundColor: "var(--tm3-green-100)", flexShrink: 0 };
+const tablePhoto: CSSProperties = { width: "36px", height: "36px", borderRadius: "9px", backgroundSize: "cover", backgroundPosition: "center", backgroundColor: "var(--tm3-green-100)", flexShrink: 0 };
 const tablePrimaryText: CSSProperties = {
-  color: "#173F35",
+  color: "var(--tm3-ink)",
   fontSize: "13px",
   fontWeight: 900,
   display: "block",
@@ -5414,7 +5528,7 @@ const tablePrimaryText: CSSProperties = {
   textAlign: "left",
 };
 const tableMutedText: CSSProperties = {
-  color: "#53665E",
+  color: "var(--tm3-text-soft)",
   fontSize: "12px",
   lineHeight: "1.3",
   display: "block",
@@ -5427,16 +5541,16 @@ const badgeStack: CSSProperties = { display: "grid", gap: "7px", justifyItems: "
 const nameStack: CSSProperties = { display: "grid", gap: "2px", justifyItems: "start", textAlign: "left" };
 const courseActionGrid: CSSProperties = { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px", minWidth: 0, justifyItems: "stretch" };
 const tableActionRow: CSSProperties = { display: "flex", gap: "7px", flexWrap: "wrap" };
-const tablePillReady: CSSProperties = { display: "inline-flex", alignItems: "center", background: "#DDE9E2", color: "#173F35", padding: "5px 8px", borderRadius: "999px", fontSize: "11.5px", fontWeight: 850, marginRight: "4px", whiteSpace: "nowrap" };
-const tablePillPending: CSSProperties = { ...tablePillReady, background: "#F6E6E6", color: "#8B2B2B" };
-const tablePillNeutral: CSSProperties = { ...tablePillReady, background: "#F0E6CF", color: "#173F35" };
+const tablePillReady: CSSProperties = { display: "inline-flex", alignItems: "center", background: "var(--tm3-green-100)", color: "var(--tm3-ink)", padding: "5px 8px", borderRadius: "999px", fontSize: "11.5px", fontWeight: 850, marginRight: "4px", whiteSpace: "nowrap" };
+const tablePillPending: CSSProperties = { ...tablePillReady, background: "var(--tm3-danger-soft)", color: "var(--tm3-danger)" };
+const tablePillNeutral: CSSProperties = { ...tablePillReady, background: "rgba(196, 149, 53, 0.16)", color: "var(--tm3-gold-dark)" };
 const sessionLinkReady: CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",
-  background: "#DDE9E2",
-  color: "#173F35",
-  border: "1px solid #BFD6C9",
+  background: "var(--tm3-green-100)",
+  color: "var(--tm3-ink)",
+  border: "1px solid var(--tm3-border-strong)",
   padding: "6px 8px",
   borderRadius: "8px",
   fontSize: "11.5px",
@@ -5447,24 +5561,24 @@ const sessionLinkReady: CSSProperties = {
 
 const sessionLinkPending: CSSProperties = {
   ...sessionLinkReady,
-  background: "#F4F1EA",
-  color: "#9A9284",
-  border: "1px solid #E1D9C9",
+  background: "var(--tm3-surface-muted)",
+  color: "var(--tm3-subtle)",
+  border: "1px solid var(--tm3-border)",
 };
-const emptyState: CSSProperties = { background: "#FFFFFF", border: "1px dashed #C9DDD3", borderRadius: "16px", padding: "26px", color: "#53665E", textAlign: "center", fontWeight: 800 };
+const emptyState: CSSProperties = { background: "var(--tm3-surface)", border: "1px dashed var(--tm3-border-strong)", borderRadius: "16px", padding: "26px", color: "var(--tm3-text-soft)", textAlign: "center", fontWeight: 800 };
 
 const courseList: CSSProperties = { display: "grid", gap: "18px" };
-const courseItem: CSSProperties = { display: "grid", gridTemplateColumns: "140px 1fr", gap: "14px", border: "1px solid #E8E1D2", borderRadius: "14px", padding: "12px", background: "#FFFFFF", textAlign: "left", boxShadow: "0 8px 20px rgba(23,63,53,0.04)" };
-const courseThumb: CSSProperties = { minHeight: "108px", borderRadius: "12px", backgroundSize: "cover", backgroundPosition: "center", backgroundColor: "#DDE9E2" };
+const courseItem: CSSProperties = { display: "grid", gridTemplateColumns: "140px 1fr", gap: "14px", border: "1px solid var(--tm3-border)", borderRadius: "14px", padding: "12px", background: "var(--tm3-surface)", textAlign: "left", boxShadow: "var(--tm3-shadow-sm)" };
+const courseThumb: CSSProperties = { minHeight: "108px", borderRadius: "12px", backgroundSize: "cover", backgroundPosition: "center", backgroundColor: "var(--tm3-green-100)" };
 const courseItemBody: CSSProperties = { display: "flex", flexDirection: "column" };
 const courseItemTop: CSSProperties = { display: "flex", justifyContent: "space-between", gap: "10px", marginBottom: "10px" };
-const categoryBadge: CSSProperties = { background: "#F0E6CF", color: "#173F35", padding: "6px 9px", borderRadius: "999px", fontSize: "11.5px", fontWeight: 800, whiteSpace: "nowrap", display: "inline-flex", alignItems: "center" };
-const publishedBadge: CSSProperties = { background: "#DDE9E2", color: "#173F35", padding: "6px 9px", borderRadius: "999px", fontSize: "11.5px", fontWeight: 800, whiteSpace: "nowrap", display: "inline-flex", alignItems: "center" };
-const draftBadge: CSSProperties = { background: "#F6E6E6", color: "#8B2B2B", padding: "6px 9px", borderRadius: "999px", fontSize: "11.5px", fontWeight: 800, whiteSpace: "nowrap", display: "inline-flex", alignItems: "center" };
-const courseItemTitle: CSSProperties = { color: "#173F35", margin: "0 0 8px" };
-const courseItemText: CSSProperties = { color: "#53665E", fontSize: "15px", lineHeight: "1.55", margin: "0 0 12px" };
-const linkedText: CSSProperties = { color: "#8A661E", fontSize: "14px", fontWeight: 800, margin: "0 0 12px" };
-const courseDetails: CSSProperties = { display: "flex", gap: "10px", flexWrap: "wrap", color: "#53665E", fontSize: "13px", fontWeight: 700, marginBottom: "14px" };
+const categoryBadge: CSSProperties = { background: "rgba(196, 149, 53, 0.16)", color: "var(--tm3-gold-dark)", padding: "6px 9px", borderRadius: "999px", fontSize: "11.5px", fontWeight: 800, whiteSpace: "nowrap", display: "inline-flex", alignItems: "center" };
+const publishedBadge: CSSProperties = { background: "var(--tm3-green-100)", color: "var(--tm3-ink)", padding: "6px 9px", borderRadius: "999px", fontSize: "11.5px", fontWeight: 800, whiteSpace: "nowrap", display: "inline-flex", alignItems: "center" };
+const draftBadge: CSSProperties = { background: "var(--tm3-danger-soft)", color: "var(--tm3-danger)", padding: "6px 9px", borderRadius: "999px", fontSize: "11.5px", fontWeight: 800, whiteSpace: "nowrap", display: "inline-flex", alignItems: "center" };
+const courseItemTitle: CSSProperties = { color: "var(--tm3-ink)", margin: "0 0 8px" };
+const courseItemText: CSSProperties = { color: "var(--tm3-text-soft)", fontSize: "15px", lineHeight: "1.55", margin: "0 0 12px" };
+const linkedText: CSSProperties = { color: "var(--tm3-gold-dark)", fontSize: "14px", fontWeight: 800, margin: "0 0 12px" };
+const courseDetails: CSSProperties = { display: "flex", gap: "10px", flexWrap: "wrap", color: "var(--tm3-text-soft)", fontSize: "13px", fontWeight: 700, marginBottom: "14px" };
 const actionRow: CSSProperties = { display: "flex", gap: "10px", flexWrap: "wrap" };
 const eventActionRow: CSSProperties = {
   display: "flex",
@@ -5488,35 +5602,35 @@ const eventActionRight: CSSProperties = {
   justifyContent: "flex-end",
   alignItems: "center",
 };
-const smallButton: CSSProperties = { background: "#FFFFFF", color: "#173F35", border: "1px solid #C9DDD3", padding: "6px 8px", borderRadius: "8px", cursor: "pointer", fontWeight: 850, fontSize: "11.5px" };
+const smallButton: CSSProperties = { background: "var(--tm3-surface)", color: "var(--tm3-ink)", border: "1px solid var(--tm3-border-strong)", padding: "6px 8px", borderRadius: "8px", cursor: "pointer", fontWeight: 850, fontSize: "11.5px" };
 const statusMoveButton: CSSProperties = {
   ...smallButton,
-  background: "#F0E6CF",
-  border: "1px solid #DEC893",
-  color: "#173F35",
+  background: "rgba(196, 149, 53, 0.16)",
+  border: "1px solid rgba(196, 149, 53, 0.35)",
+  color: "var(--tm3-gold-dark)",
 };
 const smallLinkButton: CSSProperties = { ...smallButton, textDecoration: "none" };
 const instructorActionRow: CSSProperties = { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "7px", minWidth: 0, padding: "10px 8px" };
 const instructorActionLeft: CSSProperties = { display: "flex", alignItems: "center", gap: "5px", flexWrap: "nowrap" };
-const deleteIconButton: CSSProperties = { width: "24px", height: "24px", borderRadius: "50%", border: "1px solid #F4C7C7", background: "#FDE8E8", color: "#9B1C1C", cursor: "pointer", fontWeight: 900, fontSize: "16px", lineHeight: "1", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 };
-const deleteButton: CSSProperties = { background: "#FDE8E8", color: "#9B1C1C", border: "1px solid #F4C7C7", padding: "6px 8px", borderRadius: "8px", cursor: "pointer", fontWeight: 850, fontSize: "11.5px" };
+const deleteIconButton: CSSProperties = { width: "24px", height: "24px", borderRadius: "50%", border: "1px solid rgba(180, 35, 24, 0.28)", background: "var(--tm3-danger-soft)", color: "var(--tm3-danger)", cursor: "pointer", fontWeight: 900, fontSize: "16px", lineHeight: "1", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 };
+const deleteButton: CSSProperties = { background: "var(--tm3-danger-soft)", color: "var(--tm3-danger)", border: "1px solid rgba(180, 35, 24, 0.28)", padding: "6px 8px", borderRadius: "8px", cursor: "pointer", fontWeight: 850, fontSize: "11.5px" };
 const courseDeleteButton: CSSProperties = { ...deleteButton, gridColumn: "1 / -1" };
 const instructorList: CSSProperties = { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))", gap: "18px" };
-const instructorItem: CSSProperties = { background: "#FFFFFF", border: "1px solid #E8E1D2", borderRadius: "18px", padding: "16px", display: "grid", gridTemplateColumns: "100px 1fr", gap: "16px", textAlign: "left" };
-const smallPhoto: CSSProperties = { width: "92px", height: "115px", borderRadius: "12px", backgroundSize: "cover", backgroundPosition: "center", backgroundColor: "#DDE9E2" };
+const instructorItem: CSSProperties = { background: "var(--tm3-surface)", border: "1px solid var(--tm3-border)", borderRadius: "18px", padding: "16px", display: "grid", gridTemplateColumns: "100px 1fr", gap: "16px", textAlign: "left" };
+const smallPhoto: CSSProperties = { width: "92px", height: "115px", borderRadius: "12px", backgroundSize: "cover", backgroundPosition: "center", backgroundColor: "var(--tm3-green-100)" };
 const enquiryHeaderActions: CSSProperties = { display: "flex", gap: "12px", alignItems: "center", flexWrap: "wrap" };
-const exportButton: CSSProperties = { background: "#173F35", color: "#FFFFFF", border: "none", padding: "10px 14px", borderRadius: "999px", cursor: "pointer", fontWeight: 900 };
-const enquiryCount: CSSProperties = { background: "#DDE9E2", color: "#173F35", padding: "10px 14px", borderRadius: "999px", fontWeight: 800 };
-const emptyEnquiry: CSSProperties = { background: "#FFFFFF", border: "1px solid #E8E1D2", borderRadius: "18px", padding: "26px", color: "#53665E" };
-const enquiryTableWrap: CSSProperties = { background: "#FFFFFF", border: "1px solid #E8E1D2", borderRadius: "18px", overflowX: "auto", boxShadow: "0 12px 30px rgba(23,63,53,0.06)" };
+const exportButton: CSSProperties = { background: "var(--tm3-green-900)", color: "#FFFFFF", border: "none", padding: "10px 14px", borderRadius: "999px", cursor: "pointer", fontWeight: 900 };
+const enquiryCount: CSSProperties = { background: "var(--tm3-green-100)", color: "var(--tm3-ink)", padding: "10px 14px", borderRadius: "999px", fontWeight: 800 };
+const emptyEnquiry: CSSProperties = { background: "var(--tm3-surface)", border: "1px solid var(--tm3-border)", borderRadius: "18px", padding: "26px", color: "var(--tm3-text-soft)" };
+const enquiryTableWrap: CSSProperties = { background: "var(--tm3-surface)", border: "1px solid var(--tm3-border)", borderRadius: "18px", overflowX: "auto", boxShadow: "var(--tm3-shadow-sm)" };
 const enquiryTable: CSSProperties = { width: "100%", minWidth: "1180px", borderCollapse: "collapse", textAlign: "left" };
-const tableHeader: CSSProperties = { background: "#DDE9E2", color: "#173F35", padding: "14px 12px", fontSize: "14px", fontWeight: 900, borderBottom: "1px solid #C9DDD3", whiteSpace: "nowrap" };
-const tableRow: CSSProperties = { borderBottom: "1px solid #E8E1D2" };
-const tableCell: CSSProperties = { padding: "12px", color: "#173F35", fontSize: "14px", verticalAlign: "middle", whiteSpace: "nowrap" };
+const tableHeader: CSSProperties = { background: "var(--tm3-green-100)", color: "var(--tm3-ink)", padding: "14px 12px", fontSize: "14px", fontWeight: 900, borderBottom: "1px solid var(--tm3-border-strong)", whiteSpace: "nowrap" };
+const tableRow: CSSProperties = { borderBottom: "1px solid var(--tm3-border)" };
+const tableCell: CSSProperties = { padding: "12px", color: "var(--tm3-ink)", fontSize: "14px", verticalAlign: "middle", whiteSpace: "nowrap" };
 const tableCellStrong: CSSProperties = { ...tableCell, fontWeight: 900 };
-const tableInput: CSSProperties = { width: "190px", boxSizing: "border-box", padding: "9px 10px", borderRadius: "9px", border: "1px solid #D8D2C3" };
+const tableInput: CSSProperties = { width: "190px", boxSizing: "border-box", padding: "9px 10px", borderRadius: "9px", border: "1px solid var(--tm3-border)", background: "var(--tm3-surface)", color: "var(--tm3-ink)" };
 const statusSelect: CSSProperties = { ...tableInput, width: "185px" };
-const messageLink: CSSProperties = { background: "transparent", color: "#8A661E", border: "none", padding: 0, fontWeight: 900, cursor: "pointer", textDecoration: "underline" };
+const messageLink: CSSProperties = { background: "transparent", color: "var(--tm3-gold-dark)", border: "none", padding: 0, fontWeight: 900, cursor: "pointer", textDecoration: "underline" };
 const modalBackdrop: CSSProperties = {
   position: "fixed",
   inset: 0,
@@ -5529,7 +5643,8 @@ const modalBackdrop: CSSProperties = {
 };
 
 const messageModal: CSSProperties = {
-  background: "#FFFFFF",
+  background: "var(--tm3-surface)",
+  border: "1px solid var(--tm3-border)",
   borderRadius: "20px",
   maxWidth: "820px",
   width: "100%",
@@ -5538,33 +5653,33 @@ const messageModal: CSSProperties = {
   position: "relative",
   padding: "30px",
   textAlign: "left",
-  boxShadow: "0 24px 70px rgba(0,0,0,0.22)",
+  boxShadow: "var(--tm3-shadow-lg)",
 };
 
 const modalCloseButton: CSSProperties = {
   position: "absolute",
   top: "14px",
   right: "16px",
-  background: "#FFFFFF",
-  border: "1px solid #E8E1D2",
+  background: "var(--tm3-surface)",
+  border: "1px solid var(--tm3-border)",
   borderRadius: "50%",
   width: "34px",
   height: "34px",
   fontSize: "22px",
   cursor: "pointer",
-  color: "#173F35",
+  color: "var(--tm3-ink)",
   lineHeight: "1",
 };
 
 const modalTitle: CSSProperties = {
-  color: "#173F35",
+  color: "var(--tm3-ink)",
   fontSize: "25px",
   lineHeight: "1.15",
   margin: "0 0 5px",
 };
 
 const modalSubTitle: CSSProperties = {
-  color: "#53665E",
+  color: "var(--tm3-text-soft)",
   fontSize: "15px",
   lineHeight: "1.25",
   fontWeight: 850,
@@ -5579,8 +5694,8 @@ const modalInfoGrid: CSSProperties = {
 };
 
 const detailBox: CSSProperties = {
-  background: "#FBFAF6",
-  border: "1px solid #E8E1D2",
+  background: "var(--tm3-surface-muted)",
+  border: "1px solid var(--tm3-border)",
   borderRadius: "12px",
   padding: "10px 12px",
   display: "grid",
@@ -5589,14 +5704,14 @@ const detailBox: CSSProperties = {
 };
 
 const detailLabel: CSSProperties = {
-  color: "#173F35",
+  color: "var(--tm3-text-soft)",
   fontSize: "13px",
   lineHeight: "1.1",
   fontWeight: 750,
 };
 
 const detailValue: CSSProperties = {
-  color: "#173F35",
+  color: "var(--tm3-ink)",
   fontSize: "15px",
   lineHeight: "1.22",
   fontWeight: 900,
@@ -5605,12 +5720,12 @@ const detailValue: CSSProperties = {
 };
 
 const messageBox: CSSProperties = {
-  background: "#FBFAF6",
-  border: "1px solid #E8E1D2",
+  background: "var(--tm3-surface-muted)",
+  border: "1px solid var(--tm3-border)",
   borderRadius: "12px",
   padding: "12px 14px",
   marginBottom: "8px",
-  color: "#173F35",
+  color: "var(--tm3-ink)",
   fontSize: "15px",
   lineHeight: "1.35",
 };

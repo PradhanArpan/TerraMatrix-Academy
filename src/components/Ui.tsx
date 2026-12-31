@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
-import { ArrowRight, BookOpen, CalendarDays, Check, Search, Sparkles } from "lucide-react";
+import type { ReactNode, RefObject } from "react";
+import { AlertCircle, ArrowRight, BookOpen, CalendarDays, Check, CheckCircle2, Search, Sparkles, X } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useModalAccessibility } from "../lib/useModalAccessibility";
 
 export function Eyebrow({ children, tone = "gold" }: { children: ReactNode; tone?: "gold" | "green" | "light" }) {
   return <div className={`tm3-eyebrow tm3-eyebrow--${tone}`}>{children}</div>;
@@ -105,5 +106,99 @@ export function PageIntro({
       </div>
       {aside && <div className="tm3-page-intro__aside">{aside}</div>}
     </section>
+  );
+}
+
+export function ConfirmModal({
+  open,
+  title,
+  message,
+  confirmLabel = "Confirm",
+  cancelLabel = "Cancel",
+  tone = "danger",
+  onConfirm,
+  onCancel,
+}: {
+  open: boolean;
+  title: string;
+  message: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  tone?: "danger" | "primary";
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const dialogRef = useModalAccessibility(open, onCancel);
+  if (!open) return null;
+
+  return (
+    <div
+      className="tm3-modal-backdrop"
+      role="presentation"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onCancel();
+      }}
+    >
+      <div
+        ref={dialogRef as RefObject<HTMLDivElement>}
+        className="tm3-modal tm3-modal--compact"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="tm3-confirm-title"
+        aria-describedby="tm3-confirm-desc"
+      >
+        <div className="tm3-modal__head">
+          <h3 id="tm3-confirm-title">{title}</h3>
+          <button type="button" className="tm3-icon-btn" onClick={onCancel} aria-label="Close confirmation dialog">
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
+        <p id="tm3-confirm-desc" style={{ margin: "4px 0 20px", lineHeight: 1.6, color: "var(--tm3-text-soft)" }}>
+          {message}
+        </p>
+        <div className="tm3-modal__actions">
+          <button type="button" className="tm3-button tm3-button--ghost" onClick={onCancel}>
+            {cancelLabel}
+          </button>
+          <button
+            type="button"
+            className={`tm3-button ${tone === "danger" ? "tm3-button--danger" : "tm3-button--primary"}`}
+            onClick={onConfirm}
+          >
+            {confirmLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function InlineNotice({
+  message,
+  tone = "info",
+  onDismiss,
+}: {
+  message: string;
+  tone?: "info" | "success" | "error";
+  onDismiss?: () => void;
+}) {
+  if (!message) return null;
+  const isError = tone === "error";
+  return (
+    <div
+      className={`tm3-inline-notice tm3-inline-notice--${tone}`}
+      role={isError ? "alert" : "status"}
+      aria-live={isError ? "assertive" : "polite"}
+    >
+      <span className="tm3-inline-notice__body">
+        {isError ? <AlertCircle size={16} aria-hidden="true" /> : <CheckCircle2 size={16} aria-hidden="true" />}
+        <span>{message}</span>
+      </span>
+      {onDismiss && (
+        <button type="button" className="tm3-inline-notice__close" onClick={onDismiss} aria-label="Dismiss notice">
+          <X size={15} aria-hidden="true" />
+        </button>
+      )}
+    </div>
   );
 }

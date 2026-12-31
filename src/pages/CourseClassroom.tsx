@@ -629,7 +629,7 @@ export default function CourseClassroom() {
             <div className="tm3-notice" role="status">
               <CheckCircle2 size={18} />
               <span>{notice}</span>
-              <button type="button" onClick={() => setNotice("")}>×</button>
+              <button type="button" onClick={() => setNotice("")} aria-label="Dismiss notice">×</button>
             </div>
           )}
 

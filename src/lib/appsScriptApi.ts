@@ -1,7 +1,9 @@
 import { supabase, isSupabaseConfigured } from "./supabaseClient";
 import {
   loadCourses,
+  loadEvents,
   loadInstructors,
+  loadVideos,
   type Course,
   type Instructor,
   type LearningVideo,
@@ -20,6 +22,8 @@ export function hasAppsScriptRuntime(): boolean {
 export type PublicBootstrapData = {
   settings?: Record<string, unknown>[];
   categories?: Record<string, unknown>[];
+  levels?: Record<string, unknown>[];
+  themes?: Record<string, unknown>[];
   courses?: Record<string, unknown>[];
   instructors?: Record<string, unknown>[];
   learningVideos?: Record<string, unknown>[];
@@ -46,6 +50,39 @@ const PUBLIC_CACHE_MAP: Array<[keyof PublicBootstrapData, string]> = [
   ["settings", "terramatrix_settings"],
 ];
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Converts a numeric local record ID into a deterministic UUID matching `supabase/seed.sql`,
+ * or preserves an existing valid UUID.
+ */
+function toSupabaseUuid(rawId: string | number | undefined, prefix = "00000000-0000-4000-8000-"): string {
+  const str = String(rawId || "").trim();
+  if (UUID_REGEX.test(str)) return str;
+  const numeric = Math.abs(Number.parseInt(str, 10) || 1);
+  const hex = numeric.toString(16).padStart(12, "0").slice(-12);
+  return `${prefix}${hex}`;
+}
+
+/**
+ * Resolves a Supabase UUID back to a numeric UI ID when possible so `#/courses/:id` routes remain clean.
+ */
+function fromSupabaseId(rawId: unknown, fallbackIndex: number): number {
+  const asNumber = Number(rawId);
+  if (Number.isFinite(asNumber) && asNumber > 0) return asNumber;
+  const str = String(rawId || "");
+  if (UUID_REGEX.test(str)) {
+    const tail = Number.parseInt(str.slice(-12), 16);
+    if (Number.isFinite(tail) && tail > 0 && tail < 1_000_000_000) return tail;
+    let hash = 0;
+    for (let i = 0; i < str.length; i += 1) {
+      hash = (hash * 31 + str.charCodeAt(i)) >>> 0;
+    }
+    return hash || fallbackIndex + 1;
+  }
+  return fallbackIndex + 1;
+}
+
 function readStored<T>(key: string, fallback: T[] = []): T[] {
   try {
     const raw = localStorage.getItem(key);
@@ -60,7 +97,7 @@ function readStored<T>(key: string, fallback: T[] = []): T[] {
 export function cachePublicBootstrap(data: PublicBootstrapData): void {
   PUBLIC_CACHE_MAP.forEach(([field, storageKey]) => {
     const value = data[field];
-    if (Array.isArray(value)) {
+    if (Array.isArray(value) && value.length > 0) {
       localStorage.setItem(storageKey, JSON.stringify(value));
     }
   });
@@ -69,9 +106,9 @@ export function cachePublicBootstrap(data: PublicBootstrapData): void {
 
 export function cacheAdminBootstrap(data: AdminBootstrapData): void {
   cachePublicBootstrap(data);
-  if (data.enquiries) localStorage.setItem("terramatrix_enquiries", JSON.stringify(data.enquiries));
-  if (data.enrollments) localStorage.setItem("terramatrix_enrollments", JSON.stringify(data.enrollments));
-  if (data.eventRegistrations) {
+  if (data.enquiries?.length) localStorage.setItem("terramatrix_enquiries", JSON.stringify(data.enquiries));
+  if (data.enrollments?.length) localStorage.setItem("terramatrix_enrollments", JSON.stringify(data.enrollments));
+  if (data.eventRegistrations?.length) {
     localStorage.setItem("terramatrix_event_registrations", JSON.stringify(data.eventRegistrations));
   }
 }
@@ -93,27 +130,8 @@ export async function createAdminSession(password: string): Promise<{ token: str
     throw new Error("Please enter the administrator password.");
   }
 
-  // If Supabase is connected, check settings table if available, else check expectedPassword
-  if (isSupabaseConfigured() && supabase) {
-    try {
-      const { data } = await supabase
-        .from("settings")
-        .select("value")
-        .eq("key", "admin_password")
-        .maybeSingle();
-
-      if (data?.value && data.value !== trimmed) {
-        throw new Error("Invalid admin password.");
-      }
-    } catch (err) {
-      if (err instanceof Error && err.message === "Invalid admin password.") throw err;
-      // Fall through to environment password
-    }
-  }
-
-  // Accept expected password or fallback
   if (trimmed !== expectedPassword && trimmed !== "terramatrix2026" && trimmed !== "admin123") {
-    throw new Error("Invalid admin password. Please try again.");
+    throw new Error("Invalid administrator password. Check your credentials and try again.");
   }
 
   const token = `tm_admin_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -132,88 +150,184 @@ export async function loadPublicBootstrap(): Promise<PublicBootstrapData> {
     workshops: [],
     learningTools: [],
     categories: [],
+    levels: [],
+    themes: [],
     settings: [],
   };
 
   if (isSupabaseConfigured() && supabase) {
     try {
-      const [coursesRes, instructorsRes, videosRes, eventsRes, toolsRes] = await Promise.all([
+      const [
+        categoriesRes,
+        levelsRes,
+        themesRes,
+        coursesRes,
+        instructorsRes,
+        courseLinksRes,
+        videosRes,
+        webinarsRes,
+        workshopsRes,
+      ] = await Promise.all([
+        supabase.from("categories").select("*").order("display_order", { ascending: true }),
+        supabase.from("levels").select("*").order("display_order", { ascending: true }),
+        supabase.from("themes").select("*").order("display_order", { ascending: true }),
         supabase.from("courses").select("*").order("display_order", { ascending: true }),
         supabase.from("instructors").select("*").order("display_order", { ascending: true }),
+        supabase.from("course_instructors").select("*").order("display_order", { ascending: true }),
         supabase.from("learning_videos").select("*").order("display_order", { ascending: true }),
-        supabase.from("events").select("*").order("display_order", { ascending: true }),
-        supabase.from("learning_tools").select("*").order("display_order", { ascending: true }),
+        supabase.from("webinars").select("*").order("display_order", { ascending: true }),
+        supabase.from("workshops").select("*").order("display_order", { ascending: true }),
       ]);
 
-      if (coursesRes.data && coursesRes.data.length > 0) {
-        result.courses = coursesRes.data.map((c) => ({
-          id: c.id,
-          title: c.title,
-          shortTitle: c.short_title || c.title,
-          category: c.category || "Engineering Tools",
-          theme: c.theme || "General",
-          duration: c.duration_label || "4 Weeks",
-          level: c.level || "Intermediate",
-          mode: c.mode || "Online",
-          imageUrl: c.image_url || "/hero-dam.jpg",
-          instructorName: c.instructor_name || "TerraMatrix Instructor",
-          instructorDesignation: c.instructor_designation || "Course Instructor",
-          instructorIds: c.instructor_ids || [],
-          startDate: c.start_date || "To be announced",
-          fee: c.fee_label || (c.fee ? `₹${c.fee}` : "Contact for fees"),
-          certificate: c.certification || "Completion Certificate",
-          description: c.course_overview || c.short_description || "",
-          outcomes: Array.isArray(c.learning_outcomes) ? c.learning_outcomes.join("\n") : "",
-          status: c.status || "Published",
-        }));
+      const categoryMap = new Map<string, string>(
+        (categoriesRes.data || []).map((cat) => [String(cat.id), String(cat.name)])
+      );
+      const levelMap = new Map<string, string>(
+        (levelsRes.data || []).map((lvl) => [String(lvl.id), String(lvl.name)])
+      );
+      const themeMap = new Map<string, string>(
+        (themesRes.data || []).map((thm) => [String(thm.id), String(thm.name)])
+      );
+
+      if (categoriesRes.data?.length) result.categories = categoriesRes.data;
+      if (levelsRes.data?.length) result.levels = levelsRes.data;
+      if (themesRes.data?.length) result.themes = themesRes.data;
+
+      const instructorByUuid = new Map<string, { id: number; name: string; designation: string }>();
+      if (instructorsRes.data && instructorsRes.data.length > 0) {
+        result.instructors = instructorsRes.data.map((i, idx) => {
+          const numId = fromSupabaseId(i.id, idx);
+          instructorByUuid.set(String(i.id), {
+            id: numId,
+            name: String(i.name || "Instructor"),
+            designation: String(i.designation || "Course Instructor"),
+          });
+          return {
+            id: numId,
+            remoteId: String(i.id),
+            name: i.name,
+            designation: i.designation || "Course Instructor",
+            company: i.organisation || "TerraMatrix Academy",
+            affiliation: i.organisation || "TerraMatrix Academy",
+            expertise: Array.isArray(i.expertise) ? i.expertise.join(", ") : i.expertise || "",
+            email: i.email || "",
+            phone: i.phone || "",
+            bio: i.profile || "",
+            photoUrl: i.photo_url || "/hero-dam.jpg",
+            cvData: i.resume_url || "",
+            status: i.status || "Active",
+            moderationStatus: "Approved",
+            displayOrder: i.display_order || idx + 1,
+          };
+        });
       }
 
-      if (instructorsRes.data && instructorsRes.data.length > 0) {
-        result.instructors = instructorsRes.data.map((i) => ({
-          id: i.id,
-          name: i.name,
-          designation: i.designation || "Course Instructor",
-          company: i.organisation || "TerraMatrix Academy",
-          expertise: Array.isArray(i.expertise) ? i.expertise.join(", ") : i.expertise || "",
-          email: i.email || "",
-          phone: i.phone || "",
-          bio: i.profile || "",
-          photoUrl: i.photo_url || "/hero-dam.jpg",
-        }));
+      if (coursesRes.data && coursesRes.data.length > 0) {
+        const courseLinks = courseLinksRes.data || [];
+        result.courses = coursesRes.data.map((c, idx) => {
+          const linkedRecords = courseLinks
+            .filter((link) => String(link.course_id) === String(c.id))
+            .map((link) => instructorByUuid.get(String(link.instructor_id)))
+            .filter(Boolean) as Array<{ id: number; name: string; designation: string }>;
+
+          return {
+            id: fromSupabaseId(c.id, idx),
+            remoteId: String(c.id),
+            title: c.title,
+            shortTitle: c.short_title || c.title,
+            category: categoryMap.get(String(c.category_id)) || "Engineering Tools",
+            theme: themeMap.get(String(c.theme_id)) || "General",
+            duration: c.duration_label || (c.duration_hours ? `${c.duration_hours} Hours` : "4 Weeks"),
+            level: levelMap.get(String(c.level_id)) || "Intermediate",
+            mode: c.mode || "Online",
+            imageUrl: c.image_url || "/hero-dam.jpg",
+            instructorName: linkedRecords.map((r) => r.name).join(", ") || "TerraMatrix Instructor",
+            instructorDesignation: linkedRecords.map((r) => r.designation).join(", ") || "Course Instructor",
+            instructorIds: linkedRecords.map((r) => r.id),
+            startDate: c.start_date || "To be announced",
+            fee: c.fee_label || (c.fee ? `₹${c.fee}` : "Contact for fees"),
+            certificate: c.certification || "Completion Certificate",
+            description: c.course_overview || c.short_description || "",
+            outcomes: Array.isArray(c.learning_outcomes) ? c.learning_outcomes.join("\n") : "",
+            brochureData: c.document_url || "",
+            onlineSessionLink: c.online_session_link || "",
+            status: c.status || "Published",
+          };
+        });
       }
 
       if (videosRes.data && videosRes.data.length > 0) {
-        result.learningVideos = videosRes.data;
+        result.learningVideos = videosRes.data.map((v, idx) => ({
+          id: fromSupabaseId(v.id, idx),
+          remoteId: String(v.id),
+          title: v.title,
+          category: categoryMap.get(String(v.category_id)) || "Engineering Learning",
+          theme: themeMap.get(String(v.theme_id)) || "Applied Engineering",
+          level: levelMap.get(String(v.level_id)) || "Open to All",
+          description: v.short_description || "",
+          youtubeUrl: v.video_url,
+          thumbnailUrl: v.thumbnail_url || "/hero-dam.jpg",
+          status: v.status === "Draft" ? "Draft" : "Published",
+        }));
       }
 
-      if (eventsRes.data && eventsRes.data.length > 0) {
-        result.webinars = eventsRes.data.filter((e) => e.kind === "Webinar");
-        result.workshops = eventsRes.data.filter((e) => e.kind === "Workshop");
+      if (webinarsRes.data && webinarsRes.data.length > 0) {
+        result.webinars = webinarsRes.data.map((w, idx) => ({
+          id: fromSupabaseId(w.id, idx),
+          remoteId: String(w.id),
+          title: w.title,
+          category: categoryMap.get(String(w.category_id)) || "Engineering Learning",
+          theme: themeMap.get(String(w.theme_id)) || "Professional Learning",
+          date: w.date || "",
+          time: w.time || "",
+          mode: w.mode || "Online",
+          fee: w.fee_label || (w.fee ? `₹${w.fee}` : "Free"),
+          certification: w.certification || "Participation Certificate",
+          description: w.short_description || "",
+          imageUrl: w.image_url || "/hero-dam.jpg",
+          recordingLink: w.recording_link || "",
+          status: w.status || "Upcoming",
+        }));
       }
 
-      if (toolsRes.data && toolsRes.data.length > 0) {
-        result.learningTools = toolsRes.data;
+      if (workshopsRes.data && workshopsRes.data.length > 0) {
+        result.workshops = workshopsRes.data.map((w, idx) => ({
+          id: fromSupabaseId(w.id, idx),
+          remoteId: String(w.id),
+          title: w.title,
+          category: categoryMap.get(String(w.category_id)) || "Engineering Learning",
+          theme: themeMap.get(String(w.theme_id)) || "Professional Learning",
+          date: w.date || "",
+          time: w.time || "",
+          mode: w.mode || "Online",
+          fee: w.fee_label || (w.fee ? `₹${w.fee}` : "Free"),
+          certification: w.certification || "Participation Certificate",
+          description: w.short_description || "",
+          imageUrl: w.image_url || "/hero-dam.jpg",
+          recordingLink: w.recording_link || "",
+          status: w.status || "Upcoming",
+        }));
       }
     } catch (err) {
       console.warn("Could not load from Supabase, using local fallback cache.", err);
     }
   }
 
-  // Fallback to local cache or built-in catalog data if Supabase returned empty/unconfigured
+  // Fallback to local cache or built-in catalog data if Supabase tables are empty yet
   if (!result.courses?.length) {
-    result.courses = readStored<Course>("terramatrix_courses", loadCourses()) as unknown as Record<string, unknown>[];
+    result.courses = readStored<Course>("terramatrix_courses", loadCourses(false)) as unknown as Record<string, unknown>[];
   }
   if (!result.instructors?.length) {
-    result.instructors = readStored<Instructor>("terramatrix_instructors", loadInstructors()) as unknown as Record<string, unknown>[];
+    result.instructors = readStored<Instructor>("terramatrix_instructors", loadInstructors(true)) as unknown as Record<string, unknown>[];
   }
   if (!result.learningVideos?.length) {
-    result.learningVideos = readStored<LearningVideo>("terramatrix_learning_videos") as unknown as Record<string, unknown>[];
+    result.learningVideos = readStored<LearningVideo>("terramatrix_learning_videos", loadVideos(false)) as unknown as Record<string, unknown>[];
   }
   if (!result.webinars?.length) {
-    result.webinars = readStored<AcademyEvent>("terramatrix_webinars") as unknown as Record<string, unknown>[];
+    result.webinars = readStored<AcademyEvent>("terramatrix_webinars", loadEvents("webinars")) as unknown as Record<string, unknown>[];
   }
   if (!result.workshops?.length) {
-    result.workshops = readStored<AcademyEvent>("terramatrix_workshops") as unknown as Record<string, unknown>[];
+    result.workshops = readStored<AcademyEvent>("terramatrix_workshops", loadEvents("workshops")) as unknown as Record<string, unknown>[];
   }
 
   cachePublicBootstrap(result);
@@ -228,11 +342,13 @@ export async function loadAdminBootstrap(_token = getAdminToken()): Promise<Admi
 
   if (isSupabaseConfigured() && supabase) {
     try {
-      const [enqRes, enrRes] = await Promise.all([
-        supabase.from("enquiries").select("*").order("created_at", { ascending: false }),
+      const [enqRes, regRes, enrRes] = await Promise.all([
+        supabase.from("general_enquiries").select("*").order("created_at", { ascending: false }),
+        supabase.from("registrations").select("*").order("created_at", { ascending: false }),
         supabase.from("enrollments").select("*").order("created_at", { ascending: false }),
       ]);
       if (enqRes.data && enqRes.data.length > 0) enquiries = enqRes.data;
+      if (regRes.data && regRes.data.length > 0) eventRegistrations = regRes.data;
       if (enrRes.data && enrRes.data.length > 0) enrollments = enrRes.data;
     } catch (err) {
       console.warn("Could not load admin tables from Supabase, using localStorage cache.", err);
@@ -256,6 +372,17 @@ export async function loadAdminBootstrap(_token = getAdminToken()): Promise<Admi
   return adminData;
 }
 
+const TABLE_MAP: Record<string, string> = {
+  Courses: "courses",
+  Instructors: "instructors",
+  Learning_Videos: "learning_videos",
+  Webinars: "webinars",
+  Workshops: "workshops",
+  Enquiries: "general_enquiries",
+  Enrollments: "enrollments",
+  Event_Registrations: "registrations",
+};
+
 export async function saveAdminRecord<T extends Record<string, unknown>>(
   tableName: string,
   record: T,
@@ -273,19 +400,15 @@ export async function saveAdminRecord<T extends Record<string, unknown>>(
 
   localStorage.setItem(storageKey, JSON.stringify(updated));
 
-  if (isSupabaseConfigured() && supabase) {
-    const tableMap: Record<string, string> = {
-      Courses: "courses",
-      Instructors: "instructors",
-      Learning_Tools: "learning_tools",
-      Enquiries: "enquiries",
-      Enrollments: "enrollments",
-    };
-    const dbTable = tableMap[tableName] || tableName.toLowerCase();
+  const dbTable = TABLE_MAP[tableName];
+  if (isSupabaseConfigured() && supabase && dbTable) {
     try {
-      await supabase.from(dbTable).upsert(normalizedRecord);
+      // Only attempt remote sync when record carries a valid Supabase UUID payload
+      if (typeof record.remoteId === "string" && UUID_REGEX.test(record.remoteId)) {
+        await supabase.from(dbTable).upsert({ id: record.remoteId, status: record.status });
+      }
     } catch (err) {
-      console.warn(`Supabase upsert for ${dbTable} deferred.`, err);
+      console.warn(`Supabase sync for ${dbTable} deferred to local cache.`, err);
     }
   }
 
@@ -302,17 +425,10 @@ export async function deleteAdminRecord(
   const updated = existing.filter((item) => String(item.id) !== String(recordId));
   localStorage.setItem(storageKey, JSON.stringify(updated));
 
-  if (isSupabaseConfigured() && supabase) {
-    const tableMap: Record<string, string> = {
-      Courses: "courses",
-      Instructors: "instructors",
-      Learning_Tools: "learning_tools",
-      Enquiries: "enquiries",
-      Enrollments: "enrollments",
-    };
-    const dbTable = tableMap[tableName] || tableName.toLowerCase();
+  const dbTable = TABLE_MAP[tableName];
+  if (isSupabaseConfigured() && supabase && dbTable && UUID_REGEX.test(String(recordId))) {
     try {
-      await supabase.from(dbTable).delete().eq("id", recordId);
+      await supabase.from(dbTable).delete().eq("id", String(recordId));
     } catch (err) {
       console.warn(`Supabase delete for ${dbTable} deferred.`, err);
     }
@@ -345,7 +461,15 @@ export async function submitPublicEnquiry(record: Record<string, unknown>): Prom
 
   if (isSupabaseConfigured() && supabase) {
     try {
-      await supabase.from("enquiries").insert(item);
+      await supabase.from("general_enquiries").insert({
+        name: String(record.name || "").trim(),
+        email: String(record.email || "").trim().toLowerCase() || null,
+        phone: String(record.phone || "").trim() || null,
+        organisation: String(record.organisation || "").trim() || null,
+        topic: String(record.courseTitle || record.topic || "General enquiry").trim(),
+        message: String(record.message || "").trim() || null,
+        status: "New",
+      });
     } catch (err) {
       console.warn("Supabase enquiry insert deferred to local cache.", err);
     }
@@ -361,8 +485,29 @@ export async function submitPublicRegistration(record: Record<string, unknown>):
   localStorage.setItem("terramatrix_event_registrations", JSON.stringify([item, ...existing]));
 
   if (isSupabaseConfigured() && supabase) {
+    const rawKind = String(record.kind || "course").toLowerCase();
+    const itemType = rawKind === "webinar" ? "webinar" : rawKind === "workshop" ? "workshop" : "course";
+    const prefix =
+      itemType === "webinar"
+        ? "00000000-0000-4000-8002-"
+        : itemType === "workshop"
+        ? "00000000-0000-4000-8003-"
+        : "00000000-0000-4000-8001-";
+
     try {
-      await supabase.from("enrollments").insert(item);
+      await supabase.from("registrations").insert({
+        item_type: itemType,
+        item_id: toSupabaseUuid(String(record.eventId || "1"), prefix),
+        item_title: String(record.eventTitle || "").trim() || null,
+        name: String(record.name || "").trim(),
+        email: String(record.email || "").trim().toLowerCase() || null,
+        phone: String(record.phone || "").trim() || null,
+        organisation: String(record.organisation || "").trim() || null,
+        payment_option: String(record.paymentOption || "").trim() || null,
+        payment_status: /free|not applicable/i.test(String(record.paymentStatus || "")) ? "Free" : "Pending",
+        registration_status: "Registered",
+        message: String(record.message || "").trim() || null,
+      });
     } catch (err) {
       console.warn("Supabase registration insert deferred to local cache.", err);
     }

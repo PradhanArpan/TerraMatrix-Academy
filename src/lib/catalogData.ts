@@ -779,6 +779,15 @@ export function formatDate(value: string): string {
   return date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
 }
 
+export function formatDuration(value: string): string {
+  const clean = String(value || "").trim();
+  if (!clean) return "Duration TBA";
+  if (/\b(?:hr|hrs|hour|hours|wk|wks|week|weeks|min|mins|minute|minutes|day|days|month|months)\b/i.test(clean)) {
+    return clean;
+  }
+  return `${clean} hrs`;
+}
+
 export function formatFee(value: string): string {
   const clean = String(value || "").trim();
   if (!clean) return "To be announced";

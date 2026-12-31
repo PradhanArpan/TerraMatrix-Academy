@@ -35,7 +35,8 @@ import {
   Video,
   X,
 } from "lucide-react";
-import { Badge } from "./Ui";
+import { Badge, ConfirmModal, InlineNotice } from "./Ui";
+import { useModalAccessibility } from "../lib/useModalAccessibility";
 import {
   deriveShortTitle,
   formatDate,
@@ -110,6 +111,7 @@ export function AdminModerationPanel({
   const [reviewComments, setReviewComments] = useState<Record<number, string>>({});
   const [videoInsights, setVideoInsights] = useState<Record<number, string>>({});
   const [feedbackNotice, setFeedbackNotice] = useState<string>("");
+  const [pendingDeclineVideoId, setPendingDeclineVideoId] = useState<number | null>(null);
 
   // Course moderation stats
   const pendingCourses = useMemo(
@@ -201,10 +203,15 @@ export function AdminModerationPanel({
   };
 
   const declineVideo = (id: number) => {
-    if (!window.confirm("Decline and remove this video submission?")) return;
-    const updated = videos.filter((v) => v.id !== id);
+    setPendingDeclineVideoId(id);
+  };
+
+  const confirmDeclineVideo = () => {
+    if (pendingDeclineVideoId === null) return;
+    const updated = videos.filter((v) => v.id !== pendingDeclineVideoId);
     onUpdateVideos(updated);
     localStorage.setItem("terramatrix_learning_videos", JSON.stringify(updated));
+    setPendingDeclineVideoId(null);
     showNotice("Video submission declined.");
   };
 
@@ -314,15 +321,15 @@ export function AdminModerationPanel({
       </section>
 
       {/* Notice Banner */}
-      {feedbackNotice && (
-        <div className="tm3-notice" style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <CheckCircle2 size={18} />
-          <span>{feedbackNotice}</span>
-          <button type="button" onClick={() => setFeedbackNotice("")} style={{ marginLeft: "auto", cursor: "pointer", background: "none", border: "none", color: "inherit", fontSize: 16 }}>
-            ×
-          </button>
-        </div>
-      )}
+      <InlineNotice message={feedbackNotice} tone="success" onDismiss={() => setFeedbackNotice("")} />
+      <ConfirmModal
+        open={pendingDeclineVideoId !== null}
+        title="Decline video submission"
+        message="Decline and remove this video submission from the moderation queue?"
+        confirmLabel="Decline & Remove"
+        onConfirm={confirmDeclineVideo}
+        onCancel={() => setPendingDeclineVideoId(null)}
+      />
 
       {/* Sub-tab Navigation */}
       <div style={{ display: "flex", gap: 10, borderBottom: "1px solid var(--tm3-border)", paddingBottom: 12 }}>
@@ -1552,6 +1559,12 @@ export function AdminExamBankPanel() {
   const [selectedTrack, setSelectedTrack] = useState<ExamTrackId>("gate_civil");
   const [modalOpen, setModalOpen] = useState(false);
   const [notice, setNotice] = useState("");
+  const [formError, setFormError] = useState("");
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const questionModalRef = useModalAccessibility(modalOpen, () => {
+    setModalOpen(false);
+    setFormError("");
+  });
 
   // Form State
   const [newQuestion, setNewQuestion] = useState({
@@ -1580,8 +1593,9 @@ export function AdminExamBankPanel() {
   );
 
   const handleAddQuestion = () => {
+    setFormError("");
     if (!newQuestion.question.trim() || !newQuestion.option0.trim() || !newQuestion.option1.trim()) {
-      alert("Please provide the question and at least options A and B.");
+      setFormError("Please provide the question and at least options A and B.");
       return;
     }
 
@@ -1628,10 +1642,15 @@ export function AdminExamBankPanel() {
   };
 
   const deleteQuestion = (id: string) => {
-    if (!window.confirm("Delete this question from the question bank?")) return;
-    const updated = questions.filter((q) => q.id !== id);
+    setPendingDeleteId(id);
+  };
+
+  const confirmDeleteQuestion = () => {
+    if (!pendingDeleteId) return;
+    const updated = questions.filter((q) => q.id !== pendingDeleteId);
     setQuestions(updated);
     localStorage.setItem("terramatrix_exam_questions", JSON.stringify(updated));
+    setPendingDeleteId(null);
     setNotice("Question deleted.");
     setTimeout(() => setNotice(""), 3000);
   };
@@ -1694,15 +1713,15 @@ export function AdminExamBankPanel() {
         </div>
       </section>
 
-      {notice && (
-        <div className="tm3-notice" style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <CheckCircle2 size={18} />
-          <span>{notice}</span>
-          <button type="button" onClick={() => setNotice("")} style={{ marginLeft: "auto", cursor: "pointer", background: "none", border: "none", color: "inherit", fontSize: 16 }}>
-            ×
-          </button>
-        </div>
-      )}
+      <InlineNotice message={notice} tone="success" onDismiss={() => setNotice("")} />
+      <ConfirmModal
+        open={pendingDeleteId !== null}
+        title="Delete question"
+        message="Delete this question from the exam question bank?"
+        confirmLabel="Delete Question"
+        onConfirm={confirmDeleteQuestion}
+        onCancel={() => setPendingDeleteId(null)}
+      />
 
       {/* Track Selector & Add Button */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
@@ -1840,17 +1859,18 @@ export function AdminExamBankPanel() {
 
       {/* Add Question Modal */}
       {modalOpen && (
-        <div className="tm3-modal-backdrop" role="presentation">
-          <div className="tm3-modal tm3-modal--composer" role="dialog" aria-modal="true">
+        <div className="tm3-modal-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) { setModalOpen(false); setFormError(""); } }}>
+          <div ref={questionModalRef as React.RefObject<HTMLDivElement>} className="tm3-modal tm3-modal--composer" role="dialog" aria-modal="true" aria-label="Add Question to Bank">
             <div className="tm3-modal__head">
               <div>
                 <span className="tm3-eyebrow">Question Bank Authoring</span>
                 <h2>Add Question to Bank</h2>
               </div>
-              <button type="button" onClick={() => setModalOpen(false)}>
-                <X size={20} />
+              <button type="button" onClick={() => { setModalOpen(false); setFormError(""); }} aria-label="Close modal">
+                <X size={20} aria-hidden="true" />
               </button>
             </div>
+            <InlineNotice message={formError} tone="error" onDismiss={() => setFormError("")} />
 
             <div className="tm3-form-grid">
               <label className="tm3-field">
@@ -2016,6 +2036,7 @@ type KnowledgeHubSubTab = "prompts" | "loader" | "bot";
 export function AdminKnowledgeHubPanel() {
   const [subTab, setSubTab] = useState<KnowledgeHubSubTab>("prompts");
   const [notice, setNotice] = useState<string>("");
+  const [errorNotice, setErrorNotice] = useState<string>("");
 
   // Prompt Generator state
   const [promptContentType, setPromptContentType] = useState<
@@ -2352,8 +2373,9 @@ Return ONLY a valid JSON array matching this exact schema:
 
   // Publish JSON into Portal storage
   const handlePublishJson = () => {
+    setErrorNotice("");
     if (!jsonInput.trim()) {
-      alert("Please paste valid JSON before publishing.");
+      setErrorNotice("Please paste valid JSON before publishing.");
       return;
     }
 
@@ -2397,7 +2419,7 @@ Return ONLY a valid JSON array matching this exact schema:
       setJsonInput("");
       setTimeout(() => setNotice(""), 4000);
     } catch (err) {
-      alert(`Invalid JSON format: ${err instanceof Error ? err.message : String(err)}`);
+      setErrorNotice(`Invalid JSON format: ${err instanceof Error ? err.message : String(err)}`);
     }
   };
 
@@ -2542,24 +2564,8 @@ Return ONLY a valid JSON array matching this exact schema:
         </div>
       </div>
 
-      {notice && (
-        <div
-          style={{
-            padding: "12px 18px",
-            borderRadius: 10,
-            background: "rgba(16,185,129,0.15)",
-            border: "1px solid #10b981",
-            color: "var(--tm3-primary)",
-            fontWeight: 700,
-            fontSize: "0.85rem",
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-          }}
-        >
-          <CheckCircle2 size={16} /> {notice}
-        </div>
-      )}
+      <InlineNotice message={notice} tone="success" onDismiss={() => setNotice("")} />
+      <InlineNotice message={errorNotice} tone="error" onDismiss={() => setErrorNotice("")} />
 
       {/* Sub-Tabs Navigation */}
       <div style={{ display: "flex", gap: 10, borderBottom: "1px solid var(--tm3-border)", paddingBottom: 10 }}>

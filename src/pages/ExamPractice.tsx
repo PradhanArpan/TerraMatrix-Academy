@@ -321,7 +321,7 @@ export default function ExamPractice() {
                 <Search size={15} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--tm3-text-soft)" }} />
                 <input
                   type="text"
-                  placeholder="Search model papers, topics, formulas..."
+                  placeholder="Search model papers, topics, formulas…"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   style={{ paddingLeft: 34, height: 36, fontSize: "0.82rem" }}
@@ -351,7 +351,7 @@ export default function ExamPractice() {
           {groupedTracks.map(({ head, tracks: categoryTracks }) => (
             <div key={head} style={{ display: "grid", gap: 12 }}>
               {/* Category Head Banner */}
-              <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 14px", background: "var(--tm3-surface-muted)", borderRadius: 10, borderLeft: "4px solid var(--tm3-primary)" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 14px", background: "var(--tm3-surface-muted)", borderRadius: 10, border: "1px solid var(--tm3-border-strong)" }}>
                 <Compass size={16} style={{ color: "var(--tm3-primary)" }} />
                 <h3 style={{ margin: 0, fontSize: "0.98rem", fontWeight: 800, color: "var(--tm3-ink)", textTransform: "uppercase", letterSpacing: "0.03em" }}>
                   {head}

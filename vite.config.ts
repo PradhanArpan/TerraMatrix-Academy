@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-const assetBase = 'https://terra-matrix-academy.vercel.app/'
+const assetBase = process.env.VITE_ASSET_BASE || '/'
 
 export default defineConfig({
   base: assetBase,

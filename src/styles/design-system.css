@@ -526,7 +526,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.24);
   cursor: pointer;
-  transition: all 0.25s ease;
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, transform 0.25s ease;
 }
 .tm3-tools-nav-btn:hover {
   background: rgba(184, 255, 44, 0.2);
@@ -540,7 +540,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   border: none;
   cursor: pointer;
   padding: 0;
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s ease;
 }
 .tm3-tools-dot--active {
   width: 28px;
@@ -665,7 +665,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .tm3-filter-shell { width: min(var(--tm3-content), calc(100% - 44px)); margin: 0 auto 35px; padding: 14px; border: 1px solid var(--tm3-line); border-radius: 20px; background: var(--tm3-surface); box-shadow: var(--tm3-shadow-sm); display: grid; grid-template-columns: minmax(270px, 1.8fr) repeat(3, minmax(160px, .6fr)); gap: 10px; }
 .tm3-search-field { position: relative; }
 .tm3-search-field svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--tm3-subtle); }
-.tm3-filter-shell input, .tm3-filter-shell select, .tm3-form input, .tm3-form select, .tm3-form textarea { width: 100%; min-height: 48px; padding: 12px 14px; border: 1px solid var(--tm3-line); border-radius: 13px; color: var(--tm3-ink); background: var(--tm3-canvas); outline: none; }
+.tm3-filter-shell input, .tm3-filter-shell select, .tm3-form input, .tm3-form select, .tm3-form textarea { width: 100%; min-height: 48px; padding: 12px 14px; border: 1px solid var(--tm3-line); border-radius: 13px; color: var(--tm3-ink); background: var(--tm3-canvas); outline: 2px solid transparent; }
 .tm3-search-field input { padding-left: 42px; }
 .tm3-filter-shell input:focus, .tm3-filter-shell select:focus, .tm3-form input:focus, .tm3-form select:focus, .tm3-form textarea:focus { border-color: var(--tm3-green-600); box-shadow: 0 0 0 4px color-mix(in srgb, var(--tm3-green-600) 13%, transparent); }
 .tm3-catalogue { width: min(var(--tm3-content), calc(100% - 44px)); margin: 0 auto; padding-bottom: 95px; }
@@ -1381,7 +1381,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   border-radius: 9px;
   cursor: pointer;
   border: 1px solid transparent;
-  transition: all var(--tm3-transition);
+  transition: background-color var(--tm3-transition), border-color var(--tm3-transition), color var(--tm3-transition), transform var(--tm3-transition);
 }
 .tm3-consent-btn--accept {
   background: var(--tm3-primary);
@@ -1457,8 +1457,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   color: var(--tm3-primary);
   margin: 36px 0 14px;
   letter-spacing: -0.02em;
-  border-left: 3px solid var(--tm3-gold);
-  padding-left: 12px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--tm3-border);
 }
 :root[data-theme="dark"] .tm3-legal-body h2 {
   color: #dcece5;
@@ -1484,8 +1484,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .tm3-legal-highlight {
   background: var(--tm3-surface-muted);
-  border: 1px solid var(--tm3-border);
-  border-left: 4px solid var(--tm3-green-700);
+  border: 1px solid var(--tm3-border-strong);
   border-radius: var(--tm3-radius-sm);
   padding: 16px 20px;
   margin: 24px 0;
@@ -1996,5 +1995,146 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   margin-top: auto;
   padding-top: 20px;
   border-top: 1px solid var(--tm3-border);
+}
+
+/* --- Accessible Dialogs, Notices, Back Link Contrast & Button Resets --- */
+.tm3-course-hero .tm3-back-link {
+  color: #eef6f2;
+  background: rgba(13, 39, 32, 0.62);
+  padding: 6px 12px;
+  border-radius: 999px;
+  width: fit-content;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.tm3-course-hero .tm3-back-link:hover {
+  color: #ffffff;
+  background: rgba(13, 39, 32, 0.85);
+}
+
+.tm3-mega-menu,
+.tm3-login-menu,
+.tm3-modal {
+  overscroll-behavior: contain;
+}
+
+.tm3-modal--compact {
+  max-width: 460px;
+}
+
+.tm3-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--tm3-border);
+  background: var(--tm3-surface-muted);
+  color: var(--tm3-ink);
+  cursor: pointer;
+}
+
+.tm3-icon-btn:hover {
+  background: var(--tm3-surface);
+  border-color: var(--tm3-primary);
+}
+
+.tm3-button--danger {
+  background: var(--tm3-danger);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.tm3-button--danger:hover {
+  filter: brightness(0.92);
+}
+
+.tm3-inline-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--tm3-border);
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+
+.tm3-inline-notice__body {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tm3-inline-notice__close {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+}
+
+.tm3-inline-notice--info {
+  background: var(--tm3-surface-muted);
+  color: var(--tm3-ink);
+}
+
+.tm3-inline-notice--success {
+  background: rgba(27, 94, 71, 0.12);
+  border-color: rgba(27, 94, 71, 0.32);
+  color: var(--tm3-green-700);
+}
+
+.tm3-inline-notice--error {
+  background: var(--tm3-danger-soft);
+  border-color: rgba(185, 28, 28, 0.3);
+  color: var(--tm3-danger);
+}
+
+[data-theme="dark"] .tm3-inline-notice--success {
+  color: #8ce5bc;
+  border-color: rgba(140, 229, 188, 0.3);
+}
+
+[data-theme="dark"] .tm3-inline-notice--error {
+  color: #fca5a5;
+}
+
+.tm3-carousel-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+button.tm3-mooc-module-head,
+button.tm3-mooc-unit-row {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  appearance: none;
+}
+
+.tm3-admin-mobile-nav {
+  display: none;
+}
+
+@media (min-width: 681px) {
+  .tm3-consent-banner {
+    left: auto;
+    right: 20px;
+    width: min(440px, calc(100vw - 32px));
+    max-width: 440px;
+    margin: 0;
+  }
 }
 
