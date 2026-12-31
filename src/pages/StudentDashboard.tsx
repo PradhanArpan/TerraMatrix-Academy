@@ -13,6 +13,7 @@ import {
 import { Badge, EmptyState, Metric, PageIntro } from "../components/Ui";
 import {
   deriveShortTitle,
+  formatCourseInstructorSummary,
   formatDate,
   formatDuration,
   formatFee,
@@ -166,7 +167,7 @@ export default function StudentDashboard() {
                     <div className="tm3-programme-card__meta">
                       <span><Clock3 size={14} aria-hidden="true" /> {formatDuration(course.duration)}</span>
                       <span><CalendarDays size={14} /> {formatDate(course.startDate)}</span>
-                      <span><UsersRound size={14} /> {courseInstructors[0]?.name}</span>
+                      <span><UsersRound size={14} aria-hidden="true" /> {formatCourseInstructorSummary(courseInstructors)}</span>
                       <span><MonitorPlay size={14} /> {course.mode}</span>
                     </div>
                     <div className="tm3-programme-card__footer">

@@ -34,11 +34,19 @@ import {
   X,
 } from "lucide-react";
 import heroImage from "../assets/hero-academy-cover.jpg";
-import { submitPublicEnquiry } from "../lib/appsScriptApi";
 import { Badge, EmptyState, Eyebrow, InlineNotice, SectionHeading } from "../components/Ui";
 import { useModalAccessibility } from "../lib/useModalAccessibility";
+import { IndiaComplianceFields } from "../components/IndiaComplianceFields";
+import {
+  PRIVACY_VERSION,
+  TERMS_VERSION,
+  validateIndiaCompliance,
+  type AgeBracket,
+} from "../lib/indiaCompliance";
+import { submitPublicEnquiry, recordComplianceConsent } from "../lib/appsScriptApi";
 import {
   deriveShortTitle,
+  formatCourseInstructorSummary,
   formatDate,
   formatDuration,
   formatFee,
@@ -199,6 +207,8 @@ export default function Home() {
   const [isCarouselFocusPaused, setIsCarouselFocusPaused] = useState(false);
   const [enquiryError, setEnquiryError] = useState("");
   const [enquiryNotice, setEnquiryNotice] = useState("");
+  const [ageBracket, setAgeBracket] = useState<AgeBracket>("");
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const enquiryModalRef = useModalAccessibility(showEnquiry, () => {
     setShowEnquiry(false);
     setEnquiryError("");
@@ -232,8 +242,18 @@ export default function Home() {
     setEnquiryError("");
     if (!form.name.trim()) { setEnquiryError("Please enter your name."); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim())) { setEnquiryError("Please enter a valid email address."); return; }
+    const complianceError = validateIndiaCompliance(ageBracket, termsAccepted);
+    if (complianceError) { setEnquiryError(complianceError); return; }
     setSubmitting(true);
     try {
+      await recordComplianceConsent({
+        email: form.email.trim().toLowerCase(),
+        context: "general_enquiry",
+        termsVersion: TERMS_VERSION,
+        privacyVersion: PRIVACY_VERSION,
+        ageConfirmed13Plus: true,
+        metadata: { ageBracket, topic: form.topic },
+      });
       await submitPublicEnquiry({
         source: "Home",
         courseId: "",
@@ -245,6 +265,8 @@ export default function Home() {
         message: form.message.trim(),
       });
       setForm(emptyForm);
+      setAgeBracket("");
+      setTermsAccepted(false);
       setShowEnquiry(false);
       setEnquiryNotice("Thank you. The TerraMatrix Academy team will respond to your enquiry.");
     } catch (error) {
@@ -281,15 +303,15 @@ export default function Home() {
             <div className="tm3-hero-card__top">
               <span style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                  <GraduationCap size={16} style={{ color: "var(--tm3-green-700)" }} aria-hidden="true" />
+                  <GraduationCap size={16} className="tm3-hero-stat-icon" aria-hidden="true" />
                   <strong>{courses.length || "5"}</strong> programmes
                 </span>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                  <UsersRound size={16} style={{ color: "var(--tm3-green-700)" }} aria-hidden="true" />
+                  <UsersRound size={16} className="tm3-hero-stat-icon" aria-hidden="true" />
                   <strong>{instructors.length || "5"}</strong> instructors
                 </span>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                  <CalendarDays size={16} style={{ color: "var(--tm3-green-700)" }} aria-hidden="true" />
+                  <CalendarDays size={16} className="tm3-hero-stat-icon" aria-hidden="true" />
                   <strong>{eventCount || "3"}</strong> events
                 </span>
               </span>
@@ -353,7 +375,7 @@ export default function Home() {
                       <div className="tm3-programme-card__meta">
                         <span><CalendarDays size={14} /> {formatDate(course.startDate)}</span>
                         <span><BookOpen size={14} aria-hidden="true" /> {formatDuration(course.duration)}</span>
-                        <span><UsersRound size={14} /> {courseInstructors[0]?.name}</span>
+                        <span><UsersRound size={14} aria-hidden="true" /> {formatCourseInstructorSummary(courseInstructors)}</span>
                       </div>
                       <div className="tm3-programme-card__footer">
                         <strong>{formatFee(course.fee)}</strong>
@@ -609,6 +631,13 @@ export default function Home() {
                 </select>
               </label>
               <label className="tm3-field">Message<textarea value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} placeholder="Briefly describe your need or learning goal." /></label>
+              <IndiaComplianceFields
+                idPrefix="home-enquiry"
+                ageBracket={ageBracket}
+                onAgeChange={setAgeBracket}
+                termsAccepted={termsAccepted}
+                onTermsChange={setTermsAccepted}
+              />
               <button className="tm3-button tm3-button--dark" type="button" onClick={() => void submit()} disabled={submitting}>{submitting ? "Submitting…" : "Submit enquiry"}<ArrowRight size={17} /></button>
             </div>
           </div>

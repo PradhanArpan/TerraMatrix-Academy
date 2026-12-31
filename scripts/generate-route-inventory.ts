@@ -21,7 +21,7 @@ const routes = [
   { path: "/register", description: "Learner Registration with Neutral Age Gate & Terms Check", access: "Public", authRequired: false },
   { path: "/terms", description: "Terms of Service & Clickwrap Charter", access: "Public", authRequired: false },
   { path: "/privacy", description: "Privacy Policy & DPDP/GDPR Disclosures", access: "Public", authRequired: false },
-  { path: "/dmca", description: "DMCA Notice & Takedown Intake Portal", access: "Public", authRequired: false },
+  { path: "/grievance", description: "India Copyright Takedown & Grievance Redressal Portal (IT Rules 2021)", access: "Public", authRequired: false },
   { path: "/accessibility", description: "WCAG 2.2 AA Accessibility Statement", access: "Public", authRequired: false },
   { path: "/refund", description: "Subscription & Cancellation Terms", access: "Public", authRequired: false },
 ];

@@ -2032,6 +2032,7 @@ export function AdminExamBankPanel() {
    ========================================================================= */
 
 type KnowledgeHubSubTab = "prompts" | "loader" | "bot";
+type KnowledgePromptType = "exam_calendar" | "opportunity" | "study_code" | "handbook" | "glossary" | "tma_short";
 
 export function AdminKnowledgeHubPanel() {
   const [subTab, setSubTab] = useState<KnowledgeHubSubTab>("prompts");
@@ -2623,7 +2624,7 @@ Return ONLY a valid JSON array matching this exact schema:
               <label style={{ fontSize: "0.8rem", fontWeight: 700 }}>Content Category</label>
               <select
                 value={promptContentType}
-                onChange={(e) => setPromptContentType(e.target.value as any)}
+                onChange={(e) => setPromptContentType(e.target.value as KnowledgePromptType)}
                 style={{ height: 36, fontSize: "0.82rem" }}
               >
                 <option value="exam_calendar">Exam Calendar</option>
@@ -2724,7 +2725,7 @@ Return ONLY a valid JSON array matching this exact schema:
               <span style={{ fontSize: "0.82rem", fontWeight: 700 }}>Target Hub Entity:</span>
               <select
                 value={loaderTarget}
-                onChange={(e) => setLoaderTarget(e.target.value as any)}
+                onChange={(e) => setLoaderTarget(e.target.value as KnowledgePromptType)}
                 style={{ height: 34, fontSize: "0.82rem", padding: "0 10px", borderRadius: 8 }}
               >
                 <option value="opportunity">Internship & Competition (Current: {loaderStats.opportunities})</option>

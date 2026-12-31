@@ -30,7 +30,7 @@ export type ExamCalendarItem = {
   notes: string;
 };
 
-export type OpportunityType = "Research Fellowship" | "Industrial Internship" | "Hackathon & Competition" | "Exhibition";
+type OpportunityType = "Research Fellowship" | "Industrial Internship" | "Hackathon & Competition" | "Exhibition";
 
 export type OpportunityItem = {
   id: string;
@@ -89,14 +89,14 @@ export type GlossaryItem = {
   significance: string;
 };
 
-export type AutoCalculatorId =
+type AutoCalculatorId =
   | "mannings_flow"
   | "concrete_moment"
   | "column_buckling"
   | "reynolds_pipe"
   | "earth_pressure";
 
-export type AutoCalculatorItem = {
+type AutoCalculatorItem = {
   id: AutoCalculatorId;
   name: string;
   branch: EngineeringBranch;
@@ -108,7 +108,7 @@ export type AutoCalculatorItem = {
 };
 
 // Initial Seed Data for Exam Calendars
-export const DEFAULT_EXAM_CALENDARS: ExamCalendarItem[] = [
+const DEFAULT_EXAM_CALENDARS: ExamCalendarItem[] = [
   {
     id: "cal_gate_2026",
     examName: "GATE 2026 (Graduate Aptitude Test in Engineering)",
@@ -196,7 +196,7 @@ export const DEFAULT_EXAM_CALENDARS: ExamCalendarItem[] = [
 ];
 
 // Initial Seed Data for Opportunities (Internships, Fellowships, Hackathons)
-export const DEFAULT_OPPORTUNITIES: OpportunityItem[] = [
+const DEFAULT_OPPORTUNITIES: OpportunityItem[] = [
   {
     id: "opp_iit_surge",
     title: "IIT Kanpur SURGE Summer Research Fellowship",
@@ -302,7 +302,7 @@ export const DEFAULT_OPPORTUNITIES: OpportunityItem[] = [
 ];
 
 // Initial Seed Data for Study Codes & Standard Specifications
-export const DEFAULT_STUDY_CODES: StudyCodeItem[] = [
+const DEFAULT_STUDY_CODES: StudyCodeItem[] = [
   {
     id: "code_is_456",
     codeName: "IS 456:2000",
@@ -366,7 +366,7 @@ export const DEFAULT_STUDY_CODES: StudyCodeItem[] = [
 ];
 
 // Initial Seed Data for Engineering Handbooks
-export const DEFAULT_HANDBOOKS: HandbookItem[] = [
+const DEFAULT_HANDBOOKS: HandbookItem[] = [
   {
     id: "hb_civil_formula",
     title: "TerraMatrix Civil & Structural Engineering Ready Reference Handbook",
@@ -432,7 +432,7 @@ export const DEFAULT_HANDBOOKS: HandbookItem[] = [
 ];
 
 // Initial Seed Data for Glossaries
-export const DEFAULT_GLOSSARIES: GlossaryItem[] = [
+const DEFAULT_GLOSSARIES: GlossaryItem[] = [
   {
     id: "gl_shear_lag",
     term: "Shear Lag Effect",
@@ -502,7 +502,7 @@ export const DEFAULT_GLOSSARIES: GlossaryItem[] = [
 ];
 
 // Interactive Auto Calculators
-export const DEFAULT_CALCULATORS: AutoCalculatorItem[] = [
+const DEFAULT_CALCULATORS: AutoCalculatorItem[] = [
   {
     id: "mannings_flow",
     name: "Manning's Open Channel Flow Calculator",
@@ -577,13 +577,9 @@ export const DEFAULT_CALCULATORS: AutoCalculatorItem[] = [
       const xu = (0.87 * fy * Ast) / (0.36 * fck * b);
       const isUnderReinforced = xu <= xu_max;
 
-      let Mu = 0;
-      if (isUnderReinforced) {
-        Mu = 0.87 * fy * Ast * d * (1 - (Ast * fy) / (b * d * fck));
-      } else {
-        // Over-reinforced section limited to balanced capacity per IS 456
-        Mu = 0.36 * (xu_max / d) * (1 - 0.42 * (xu_max / d)) * b * d * d * fck;
-      }
+      const Mu = isUnderReinforced
+        ? 0.87 * fy * Ast * d * (1 - (Ast * fy) / (b * d * fck))
+        : 0.36 * (xu_max / d) * (1 - 0.42 * (xu_max / d)) * b * d * d * fck;
       const Mu_kNm = Mu / 1e6;
 
       return {
@@ -704,7 +700,7 @@ export function loadExamCalendars(): ExamCalendarItem[] {
   try {
     const raw = localStorage.getItem("terramatrix_exam_calendars");
     if (raw) return JSON.parse(raw);
-  } catch {}
+  } catch { /* ignore invalid JSON */ }
   return DEFAULT_EXAM_CALENDARS;
 }
 
@@ -716,7 +712,7 @@ export function loadOpportunities(): OpportunityItem[] {
   try {
     const raw = localStorage.getItem("terramatrix_opportunities");
     if (raw) return JSON.parse(raw);
-  } catch {}
+  } catch { /* ignore invalid JSON */ }
   return DEFAULT_OPPORTUNITIES;
 }
 
@@ -728,7 +724,7 @@ export function loadStudyCodes(): StudyCodeItem[] {
   try {
     const raw = localStorage.getItem("terramatrix_study_codes");
     if (raw) return JSON.parse(raw);
-  } catch {}
+  } catch { /* ignore invalid JSON */ }
   return DEFAULT_STUDY_CODES;
 }
 
@@ -740,7 +736,7 @@ export function loadHandbooks(): HandbookItem[] {
   try {
     const raw = localStorage.getItem("terramatrix_handbooks");
     if (raw) return JSON.parse(raw);
-  } catch {}
+  } catch { /* ignore invalid JSON */ }
   return DEFAULT_HANDBOOKS;
 }
 
@@ -752,7 +748,7 @@ export function loadGlossaries(): GlossaryItem[] {
   try {
     const raw = localStorage.getItem("terramatrix_glossaries");
     if (raw) return JSON.parse(raw);
-  } catch {}
+  } catch { /* ignore invalid JSON */ }
   return DEFAULT_GLOSSARIES;
 }
 

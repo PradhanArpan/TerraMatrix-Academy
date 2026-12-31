@@ -22,7 +22,7 @@
 | `/register` | Learner Registration with Neutral Age Gate & Terms Check | Public | No |
 | `/terms` | Terms of Service & Clickwrap Charter | Public | No |
 | `/privacy` | Privacy Policy & DPDP/GDPR Disclosures | Public | No |
-| `/dmca` | DMCA Notice & Takedown Intake Portal | Public | No |
+| `/grievance` | India Copyright Takedown & Grievance Redressal Portal (IT Rules 2021) | Public | No |
 | `/accessibility` | WCAG 2.2 AA Accessibility Statement | Public | No |
 | `/refund` | Subscription & Cancellation Terms | Public | No |
 

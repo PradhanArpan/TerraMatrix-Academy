@@ -39,7 +39,7 @@ export const TMA_SHORTS_CATEGORIES = [
   "Hydrology & Water"
 ] as const;
 
-export const INITIAL_TMA_SHORTS: TmaShortVideo[] = [
+const INITIAL_TMA_SHORTS: TmaShortVideo[] = [
   {
     id: "short-bernoulli-01",
     title: "Bernoulli's Principle & The Venturi Cavitation Effect",
@@ -169,15 +169,5 @@ export function saveTmaShort(short: TmaShortVideo): void {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
   } catch (e) {
     console.error("Failed to save TMA Short:", e);
-  }
-}
-
-export function deleteTmaShort(id: string): void {
-  try {
-    const list = getTmaShorts();
-    const filtered = list.filter(s => s.id !== id);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(filtered));
-  } catch (e) {
-    console.error("Failed to delete TMA Short:", e);
   }
 }

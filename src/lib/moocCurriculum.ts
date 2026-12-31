@@ -1,6 +1,6 @@
-export type MoocUnitType = "video" | "reading" | "ref_video" | "quiz" | "assignment" | "lab" | "live";
+type MoocUnitType = "video" | "reading" | "ref_video" | "quiz" | "assignment" | "lab" | "live";
 
-export type MoocUnit = {
+type MoocUnit = {
   id: string;
   title: string;
   type: MoocUnitType;
@@ -13,7 +13,7 @@ export type MoocUnit = {
   isMandatory?: boolean;
 };
 
-export type MoocTopic = {
+type MoocTopic = {
   id: string;
   title: string;
   summary: string;
@@ -28,7 +28,7 @@ export type MoocModule = {
   topics: MoocTopic[];
 };
 
-export type QaChecklistItem = {
+type QaChecklistItem = {
   id: string;
   criterion: string;
   description: string;

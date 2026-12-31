@@ -31,10 +31,12 @@ import {
   clearAdminSession,
   deleteAdminMediaRecord,
   deleteAdminRecord,
+  getAdminSessionMode,
   getAdminToken,
   loadAdminBootstrap,
   saveAdminMediaRecord,
   saveAdminRecord,
+  uploadMediaToSupabaseStorage,
 } from "../lib/appsScriptApi";
 import {
   DEFAULT_COURSES,
@@ -1474,7 +1476,8 @@ export default function AdminDashboard() {
   const handleFileUpload = (
     file: File | undefined,
     expected: "image" | "pdf",
-    setter: (dataUrl: string, fileName: string) => void
+    setter: (dataUrl: string, fileName: string) => void,
+    bucket: "terramatrix-courses" | "terramatrix-instructors" | "terramatrix-events" | "terramatrix-documents" = expected === "pdf" ? "terramatrix-documents" : "terramatrix-courses"
   ) => {
     if (!file) return;
     if (expected === "image" && !file.type.startsWith("image/")) {
@@ -1490,9 +1493,16 @@ export default function AdminDashboard() {
       return;
     }
     setModalError("");
-    const reader = new FileReader();
-    reader.onload = () => setter(String(reader.result), file.name);
-    reader.readAsDataURL(file);
+    void uploadMediaToSupabaseStorage(bucket, file, expected === "pdf" ? "documents" : "images")
+      .then((res) => {
+        setter(res.url, res.fileName);
+        if (res.storageMode === "cloud") {
+          setAdminNotice(`Uploaded "${res.fileName}" to Supabase Storage.`);
+        }
+      })
+      .catch((err) => {
+        setModalError(err instanceof Error ? err.message : "Could not process uploaded file.");
+      });
   };
 
   const resetCourseForm = () => {
@@ -2026,6 +2036,9 @@ export default function AdminDashboard() {
           </div>
           <div className="tm3-workspace-topbar__actions" style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <span className={`tm3-badge ${getAdminSessionMode() === "cloud" ? "tm3-badge--green" : "tm3-badge--gold"}`}>
+                {getAdminSessionMode() === "cloud" ? "Cloud Sync Active" : "Local Preview Mode"}
+              </span>
               <span className="tm3-badge tm3-badge--green">{courses.length} Programmes</span>
               <span className="tm3-badge tm3-badge--gold">{instructors.length} Instructors</span>
               <span className="tm3-badge tm3-badge--blue">{enquiries.length} Enquiries</span>
@@ -2412,7 +2425,7 @@ export default function AdminDashboard() {
                 </Field>
               </div>
 
-              <div style={{ margin: "6px 0 14px", padding: "8px 12px", background: "#F5F2EA", borderRadius: "8px", border: "1px solid #E8E1D2", fontSize: "12px", color: "#35584D" }}>
+              <div style={{ margin: "6px 0 14px", padding: "8px 12px", background: "var(--tm3-surface-muted)", borderRadius: "8px", border: "1px solid var(--tm3-border)", fontSize: "12px", color: "var(--tm3-ink)" }}>
                 <strong>Portal Access Requirement:</strong> Instructors can only log into the Instructor Portal (<code>#/instructor-login</code>) if status is <strong>Approved</strong> and they have both a registered email and a valid 10-digit mobile number.
               </div>
 
@@ -2425,8 +2438,11 @@ export default function AdminDashboard() {
                   value={instructorForm.photoUrl}
                   fileName={getFileNameFromPath(instructorForm.photoUrl || "", "instructor-photo")}
                   onSelect={(file) =>
-                    handleFileUpload(file, "image", (dataUrl) =>
-                      setInstructorForm({ ...instructorForm, photoUrl: dataUrl })
+                    handleFileUpload(
+                      file,
+                      "image",
+                      (dataUrl) => setInstructorForm({ ...instructorForm, photoUrl: dataUrl }),
+                      "terramatrix-instructors"
                     )
                   }
                   onRemove={() => setInstructorForm({ ...instructorForm, photoUrl: "" })}
@@ -2441,8 +2457,11 @@ export default function AdminDashboard() {
                   value={instructorForm.cvData}
                   fileName={instructorForm.cvName || "instructor-cv.pdf"}
                   onSelect={(file) =>
-                    handleFileUpload(file, "pdf", (dataUrl, fileName) =>
-                      setInstructorForm({ ...instructorForm, cvData: dataUrl, cvName: fileName })
+                    handleFileUpload(
+                      file,
+                      "pdf",
+                      (dataUrl, fileName) => setInstructorForm({ ...instructorForm, cvData: dataUrl, cvName: fileName }),
+                      "terramatrix-instructors"
                     )
                   }
                   onRemove={() => setInstructorForm({ ...instructorForm, cvName: "", cvData: "" })}
@@ -5047,7 +5066,8 @@ function readUploadFile(
   file: File | undefined,
   expected: "image" | "pdf",
   setter: (dataUrl: string, fileName: string) => void,
-  onError?: (message: string) => void
+  onError?: (message: string) => void,
+  bucket: "terramatrix-events" | "terramatrix-documents" = expected === "pdf" ? "terramatrix-documents" : "terramatrix-events"
 ) {
   if (!file) return;
   if (expected === "image" && !file.type.startsWith("image/")) {
@@ -5063,9 +5083,9 @@ function readUploadFile(
     return;
   }
   onError?.("");
-  const reader = new FileReader();
-  reader.onload = () => setter(String(reader.result), file.name);
-  reader.readAsDataURL(file);
+  void uploadMediaToSupabaseStorage(bucket, file, expected === "pdf" ? "documents" : "media")
+    .then((res) => setter(res.url, res.fileName))
+    .catch((err) => onError?.(err instanceof Error ? err.message : "Could not process uploaded file."));
 }
 
 const headerSection: CSSProperties = { maxWidth: "1280px", margin: "0 auto", padding: "38px 48px 20px", display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(340px, 430px)", gap: "28px", alignItems: "center" };

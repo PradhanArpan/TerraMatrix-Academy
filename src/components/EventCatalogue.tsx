@@ -1,9 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, CalendarDays, CheckCircle2, Clock3, Copy, ExternalLink, MapPin, Sparkles, UsersRound, Video, X } from "lucide-react";
-import { submitPublicRegistration } from "../lib/appsScriptApi";
+import { recordComplianceConsent, submitPublicRegistration } from "../lib/appsScriptApi";
 import { Badge, EmptyState, InlineNotice, Metric, PageIntro } from "./Ui";
 import { useModalAccessibility } from "../lib/useModalAccessibility";
+import { IndiaComplianceFields } from "./IndiaComplianceFields";
+import {
+  PRIVACY_VERSION,
+  TERMS_VERSION,
+  validateIndiaCompliance,
+  type AgeBracket,
+} from "../lib/indiaCompliance";
 import { formatDate, formatFee, loadEvents, type AcademyEvent } from "../lib/catalogData";
 
 type FormState = {
@@ -23,6 +30,8 @@ export default function EventCatalogue({ kind }: { kind: "webinars" | "workshops
   const [form, setForm] = useState<FormState>(emptyForm);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
+  const [ageBracket, setAgeBracket] = useState<AgeBracket>("");
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [filter, setFilter] = useState("All");
   const regModalRef = useModalAccessibility(Boolean(selected), () => {
     setSelected(null);
@@ -45,8 +54,18 @@ export default function EventCatalogue({ kind }: { kind: "webinars" | "workshops
     if (!form.name.trim()) { setFormError("Please enter your name."); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim())) { setFormError("Please enter a valid email address."); return; }
     if (!form.phone.trim()) { setFormError("Please enter your phone number."); return; }
+    const complianceError = validateIndiaCompliance(ageBracket, termsAccepted);
+    if (complianceError) { setFormError(complianceError); return; }
     setSubmitting(true);
     try {
+      await recordComplianceConsent({
+        email: form.email.trim().toLowerCase(),
+        context: kind === "webinars" ? "webinar_registration" : "workshop_registration",
+        termsVersion: TERMS_VERSION,
+        privacyVersion: PRIVACY_VERSION,
+        ageConfirmed13Plus: true,
+        metadata: { ageBracket, eventId: selected.id, eventTitle: selected.title },
+      });
       await submitPublicRegistration({
         kind: noun,
         eventId: selected.id,
@@ -105,6 +124,8 @@ export default function EventCatalogue({ kind }: { kind: "webinars" | "workshops
       setRegisteredSuccess({ event: selected, student: form });
       setSelected(null);
       setForm(emptyForm);
+      setAgeBracket("");
+      setTermsAccepted(false);
     } catch (error) {
       setFormError(error instanceof Error ? error.message : "Registration could not be submitted.");
     } finally {
@@ -179,6 +200,13 @@ export default function EventCatalogue({ kind }: { kind: "webinars" | "workshops
                 <label className="tm3-field">Organisation<input value={form.organisation} onChange={(event) => setForm({ ...form, organisation: event.target.value })} /></label>
               </div>
               <label className="tm3-field">Message<textarea value={form.message} onChange={(event) => setForm({ ...form, message: event.target.value })} placeholder="Optional note or question" /></label>
+              <IndiaComplianceFields
+                idPrefix="event-reg"
+                ageBracket={ageBracket}
+                onAgeChange={setAgeBracket}
+                termsAccepted={termsAccepted}
+                onTermsChange={setTermsAccepted}
+              />
               <button className="tm3-button tm3-button--dark" type="button" onClick={() => void submit()} disabled={submitting}>{submitting ? "Submitting…" : "Submit registration"}<ArrowRight size={17} /></button>
             </div>
           </div>

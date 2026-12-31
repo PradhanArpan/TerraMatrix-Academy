@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ShieldCheck, X } from "lucide-react";
 
-export interface ConsentPreferences {
+interface ConsentPreferences {
   essential: boolean;
   analytics: boolean;
   functional: boolean;

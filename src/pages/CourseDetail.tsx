@@ -13,9 +13,16 @@ import {
   UsersRound,
   X,
 } from "lucide-react";
-import { submitPublicRegistration } from "../lib/appsScriptApi";
+import { recordComplianceConsent, submitPublicRegistration } from "../lib/appsScriptApi";
 import { Badge, EmptyState, Eyebrow, FeatureList, InlineNotice } from "../components/Ui";
 import { useModalAccessibility } from "../lib/useModalAccessibility";
+import { IndiaComplianceFields } from "../components/IndiaComplianceFields";
+import {
+  PRIVACY_VERSION,
+  TERMS_VERSION,
+  validateIndiaCompliance,
+  type AgeBracket,
+} from "../lib/indiaCompliance";
 import {
   formatDate,
   formatDuration,
@@ -64,6 +71,8 @@ export default function CourseDetail() {
   const [submitting, setSubmitting] = useState(false);
   const [regError, setRegError] = useState("");
   const [regSuccess, setRegSuccess] = useState("");
+  const [ageBracket, setAgeBracket] = useState<AgeBracket>("");
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const regModalRef = useModalAccessibility(showRegistration, () => {
     setShowRegistration(false);
     setRegError("");
@@ -93,8 +102,18 @@ export default function CourseDetail() {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim())) { setRegError("Please enter a valid email address."); return; }
     const phone = cleanPhone(form.phone);
     if (!phone) { setRegError("Please enter a valid Indian mobile number."); return; }
+    const complianceError = validateIndiaCompliance(ageBracket, termsAccepted);
+    if (complianceError) { setRegError(complianceError); return; }
     setSubmitting(true);
     try {
+      await recordComplianceConsent({
+        email: form.email.trim().toLowerCase(),
+        context: "course_registration",
+        termsVersion: TERMS_VERSION,
+        privacyVersion: PRIVACY_VERSION,
+        ageConfirmed13Plus: true,
+        metadata: { ageBracket, courseId: course.id, courseTitle: course.title },
+      });
       await submitPublicRegistration({
         kind: "Course",
         eventId: course.id,
@@ -117,6 +136,8 @@ export default function CourseDetail() {
       });
       setShowRegistration(false);
       setForm(emptyForm);
+      setAgeBracket("");
+      setTermsAccepted(false);
       setRegSuccess("Registration submitted. The academy will share confirmation and payment details.");
     } catch (error) {
       setRegError(error instanceof Error ? error.message : "The registration could not be submitted.");
@@ -191,7 +212,7 @@ export default function CourseDetail() {
               {courseInstructors.map((instructor) => (
                 <div className="tm3-instructor-row" key={instructor.id}>
                   <img src={instructor.photoUrl} alt={instructor.name} />
-                  <div><h3>{instructor.name}</h3><p style={{ color: "var(--tm3-green-700)", fontWeight: 800 }}>{instructor.designation}</p><p>{instructor.company}</p>{instructor.expertise && <p>{instructor.expertise}</p>}</div>
+                  <div><h3>{instructor.name}</h3><p className="tm3-instructor-designation">{instructor.designation}</p><p>{instructor.affiliation || instructor.company}</p>{instructor.expertise && <p>{instructor.expertise}</p>}</div>
                   {instructor.cvData && <a className="tm3-button tm3-button--outline" href={getPdfPreviewUrl(instructor.cvData)} target="_blank" rel="noreferrer">Resume <ExternalLink size={15} /></a>}
                 </div>
               ))}
@@ -235,6 +256,13 @@ export default function CourseDetail() {
                 <label className="tm3-field">Organisation<input value={form.organisation} onChange={(event) => setForm({ ...form, organisation: event.target.value })} /></label>
               </div>
               <label className="tm3-field">Message<textarea value={form.message} onChange={(event) => setForm({ ...form, message: event.target.value })} placeholder="Optional question or context" /></label>
+              <IndiaComplianceFields
+                idPrefix="course-reg"
+                ageBracket={ageBracket}
+                onAgeChange={setAgeBracket}
+                termsAccepted={termsAccepted}
+                onTermsChange={setTermsAccepted}
+              />
               <button className="tm3-button tm3-button--dark" type="button" onClick={() => void submit()} disabled={submitting}>{submitting ? "Submitting…" : "Submit registration"}<ArrowRight size={17} /></button>
             </div>
           </div>

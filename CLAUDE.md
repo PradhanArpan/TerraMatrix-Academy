@@ -13,8 +13,8 @@ Never delete, rename, or unbind the following files, endpoints, or callbacks wit
 - **Authentication Callbacks:** Supabase Auth redirect handlers (`/auth/v1/callback`, OAuth Google/GitHub callback URLs).
 - **Scheduled Operational Crons:** `supabase/functions/compliance-alerts-cron/*` (DMCA agent renewal and compliance monitors).
 - **Transactional Email Workers:** Resend/SendGrid delivery endpoints.
-- **Public Legal Endpoints:** `src/pages/TermsOfService.tsx`, `src/pages/PrivacyPolicy.tsx`, `src/pages/DmcaPolicy.tsx`, `src/pages/AccessibilityStatement.tsx`.
-- **Auditable Log Tables:** `user_consent_audit_log`, `dmca_takedown_notices`, `dmca_repeat_infringers`.
+- **Public Legal Endpoints:** `src/pages/TermsOfService.tsx`, `src/pages/PrivacyPolicy.tsx`, `src/pages/GrievancePortal.tsx`, `src/pages/AccessibilityStatement.tsx`.
+- **Auditable Log Tables:** `user_consent_audit_log`, `grievance_takedown_notices`, `dmca_takedown_notices`, `dmca_repeat_infringers`.
 
 *Reason:* External services (Stripe, OAuth providers, U.S. Copyright Office) invoke these endpoints from outside this repository. Static code analysis (like Knip) will wrongly flag them as "unused".
 

@@ -13,7 +13,6 @@ import {
   Menu,
   Moon,
   PlayCircle,
-  Search,
   Sun,
   UserRound,
   UsersRound,
@@ -41,6 +40,7 @@ import AdminDashboard from "./pages/AdminDashboard";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsOfService from "./pages/TermsOfService";
 import AccessibilityStatement from "./pages/AccessibilityStatement";
+import GrievancePortal from "./pages/GrievancePortal";
 import NotFound from "./pages/NotFound";
 import ConsentBanner from "./components/ConsentBanner";
 import logo from "./assets/terramatrix-logo.png";
@@ -60,6 +60,7 @@ function AppRoutes() {
   const location = useLocation();
   const [loginOpen, setLoginOpen] = useState(false);
   const [exploreOpen, setExploreOpen] = useState(false);
+  const [eventsOpen, setEventsOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [compactUi, setCompactUi] = useState(() => {
     const shortSide = Math.min(window.screen?.width || window.innerWidth, window.screen?.height || window.innerHeight);
@@ -73,6 +74,7 @@ function AppRoutes() {
     return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   });
   const exploreRef = useRef<HTMLDivElement | null>(null);
+  const eventsRef = useRef<HTMLDivElement | null>(null);
   const loginRef = useRef<HTMLDivElement | null>(null);
   const [studentSession, setStudentSession] = useState<{ email: string; name?: string } | null>(null);
   const [instructorSession, setInstructorSession] = useState<{ name: string } | null>(null);
@@ -112,6 +114,7 @@ function AppRoutes() {
   const closeMenus = () => {
     setLoginOpen(false);
     setExploreOpen(false);
+    setEventsOpen(false);
     setMobileOpen(false);
   };
 
@@ -174,6 +177,7 @@ function AppRoutes() {
     const outside = (event: PointerEvent) => {
       const target = event.target as Node;
       if (exploreRef.current && !exploreRef.current.contains(target)) setExploreOpen(false);
+      if (eventsRef.current && !eventsRef.current.contains(target)) setEventsOpen(false);
       if (loginRef.current && !loginRef.current.contains(target)) setLoginOpen(false);
     };
     const keydown = (event: KeyboardEvent) => { if (event.key === "Escape") closeMenus(); };
@@ -224,74 +228,76 @@ function AppRoutes() {
                 </Link>
 
                 <nav id="tm3-primary-navigation" className="tm3-nav tm3-nav--desktop" aria-label="Primary navigation">
-                  <NavLink end to="/" className={({ isActive }) => isActive ? "is-active" : ""}>Academy</NavLink>
+                  <NavLink to="/student" className={({ isActive }) => isActive ? "is-active" : ""}>Courses</NavLink>
 
                   <div className="tm3-nav-dropdown" ref={exploreRef}>
-                    <button type="button" onClick={() => { setExploreOpen((value) => !value); setLoginOpen(false); }} aria-expanded={exploreOpen} aria-controls="tm3-explore-menu">
-                      Explore <ChevronDown size={15} />
+                    <button type="button" onClick={() => { setExploreOpen((value) => !value); setEventsOpen(false); setLoginOpen(false); }} aria-expanded={exploreOpen} aria-controls="tm3-explore-menu">
+                      Resources <ChevronDown size={15} aria-hidden="true" />
                     </button>
                     {exploreOpen && (
                       <div className="tm3-mega-menu" id="tm3-explore-menu">
-                        <Link to="/student" onClick={closeMenus}>
-                          <span className="tm3-menu-icon"><GraduationCap size={20} /></span>
-                          <span><strong>Courses & programmes</strong><small>Structured pathways for students and professionals</small></span>
-                        </Link>
                         <Link to="/learning-videos" onClick={closeMenus}>
-                          <span className="tm3-menu-icon"><PlayCircle size={20} /></span>
-                          <span><strong>Learning library</strong><small>Recorded lessons, demonstrations and explainers</small></span>
+                          <span className="tm3-menu-icon"><PlayCircle size={20} aria-hidden="true" /></span>
+                          <span><strong>Learning Library</strong><small>Recorded lessons, demonstrations and explainers</small></span>
                         </Link>
                         <Link to="/exam-prep" onClick={closeMenus}>
-                          <span className="tm3-menu-icon"><FileQuestion size={20} /></span>
+                          <span className="tm3-menu-icon"><FileQuestion size={20} aria-hidden="true" /></span>
                           <span><strong>Examination & CBT Simulator</strong><small>National model papers, randomized CBT testing & solutions</small></span>
                         </Link>
                         <Link to="/knowledge-hub" onClick={closeMenus}>
-                          <span className="tm3-menu-icon"><Compass size={20} /></span>
+                          <span className="tm3-menu-icon"><Compass size={20} aria-hidden="true" /></span>
                           <span><strong>Knowledge Hub</strong><small>Exam calendars, internships, study codes, handbooks & calculators</small></span>
                         </Link>
                         <Link to="/tma-shorts" onClick={closeMenus}>
-                          <span className="tm3-menu-icon"><Film size={20} /></span>
-                          <span><strong>TMA Shorts</strong><small>High-density AI engineering concept explainer reels</small></span>
-                        </Link>
-                        <Link to="/webinars" onClick={closeMenus}>
-                          <span className="tm3-menu-icon"><UsersRound size={20} /></span>
-                          <span><strong>Webinars</strong><small>Expert conversations and knowledge sessions</small></span>
-                        </Link>
-                        <Link to="/workshops" onClick={closeMenus}>
-                          <span className="tm3-menu-icon"><BriefcaseBusiness size={20} /></span>
-                          <span><strong>Workshops</strong><small>Practice-led, hands-on learning experiences</small></span>
+                          <span className="tm3-menu-icon"><Film size={20} aria-hidden="true" /></span>
+                          <span><strong>TMA Shorts</strong><small>High-density engineering concept explainer reels</small></span>
                         </Link>
                       </div>
                     )}
                   </div>
 
-                  <NavLink to="/instructors" className={({ isActive }) => isActive ? "is-active" : ""}>Instructors</NavLink>
-                  <NavLink to="/student" className={({ isActive }) => isActive ? "is-active" : ""}>Catalogue</NavLink>
+                  <div className="tm3-nav-dropdown" ref={eventsRef}>
+                    <button type="button" onClick={() => { setEventsOpen((value) => !value); setExploreOpen(false); setLoginOpen(false); }} aria-expanded={eventsOpen} aria-controls="tm3-events-menu">
+                      Events <ChevronDown size={15} aria-hidden="true" />
+                    </button>
+                    {eventsOpen && (
+                      <div className="tm3-mega-menu tm3-mega-menu--compact" id="tm3-events-menu">
+                        <Link to="/webinars" onClick={closeMenus}>
+                          <span className="tm3-menu-icon"><UsersRound size={20} aria-hidden="true" /></span>
+                          <span><strong>Webinars</strong><small>Expert conversations and live knowledge briefings</small></span>
+                        </Link>
+                        <Link to="/workshops" onClick={closeMenus}>
+                          <span className="tm3-menu-icon"><BriefcaseBusiness size={20} aria-hidden="true" /></span>
+                          <span><strong>Workshops</strong><small>Practice-led, hands-on engineering sessions</small></span>
+                        </Link>
+                      </div>
+                    )}
+                  </div>
                 </nav>
               </div>
 
               <div className="tm3-header-actions">
-                <Link className="tm3-search-link" to="/student" aria-label="Search programmes"><Search size={18} /></Link>
-
                 {studentSession ? (
                   <Link to="/student-portal" className="tm3-header-portal-btn" title={`Signed in as ${studentSession.email}`}>
-                    <GraduationCap size={16} />
+                    <GraduationCap size={16} aria-hidden="true" />
                     <span>My Learning</span>
                   </Link>
                 ) : instructorSession ? (
                   <Link to="/instructor-portal" className="tm3-header-portal-btn" title={`Signed in as ${instructorSession.name}`}>
-                    <UserRound size={16} />
+                    <UserRound size={16} aria-hidden="true" />
                     <span>Instructor Hub</span>
                   </Link>
                 ) : (
                   <div className="tm3-nav-dropdown tm3-nav-dropdown--right" ref={loginRef}>
-                    <button className="tm3-login-trigger" type="button" onClick={() => { setLoginOpen((value) => !value); setExploreOpen(false); }} aria-expanded={loginOpen} aria-controls="tm3-login-menu">
-                      <LogIn size={16} /> Sign in <ChevronDown size={15} />
+                    <button className="tm3-login-trigger" type="button" onClick={() => { setLoginOpen((value) => !value); setExploreOpen(false); setEventsOpen(false); }} aria-expanded={loginOpen} aria-controls="tm3-login-menu">
+                      <LogIn size={16} aria-hidden="true" /> Sign in <ChevronDown size={15} aria-hidden="true" />
                     </button>
                     {loginOpen && (
                       <div className="tm3-login-menu" id="tm3-login-menu">
-                        <Link to="/student-login" onClick={closeMenus}><GraduationCap size={18} /><span><strong>Learner</strong><small>My learning and classroom</small></span></Link>
-                        <Link to="/instructor-login" onClick={closeMenus}><UserRound size={18} /><span><strong>Instructor</strong><small>Courses, classes and learners</small></span></Link>
-                        <Link to="/admin-login" onClick={closeMenus}><BookOpen size={18} /><span><strong>Admin</strong><small>Academy operations</small></span></Link>
+                        <Link to="/student-login" onClick={closeMenus}><GraduationCap size={18} aria-hidden="true" /><span><strong>Learner</strong><small>My learning and classroom</small></span></Link>
+                        <Link to="/instructor-login" onClick={closeMenus}><UserRound size={18} aria-hidden="true" /><span><strong>Instructor</strong><small>Courses, classes and learners</small></span></Link>
+                        <Link to="/instructors" onClick={closeMenus}><UsersRound size={18} aria-hidden="true" /><span><strong>Faculty Directory</strong><small>Instructor profiles & affiliations</small></span></Link>
+                        <Link to="/admin-login" onClick={closeMenus}><BookOpen size={18} aria-hidden="true" /><span><strong>Admin</strong><small>Academy operations</small></span></Link>
                       </div>
                     )}
                   </div>
@@ -407,13 +413,20 @@ function AppRoutes() {
                           <UserRound size={16} /> Instructor
                         </Link>
                       </div>
-                      <div style={{ textAlign: "center", marginTop: 10 }}>
+                      <div style={{ display: "flex", justifyContent: "center", gap: 14, flexWrap: "wrap", marginTop: 10 }}>
+                        <Link
+                          to="/instructors"
+                          style={{ fontSize: "0.78rem", color: "var(--tm3-text-soft)", textDecoration: "underline" }}
+                          onClick={closeMenus}
+                        >
+                          Faculty Directory
+                        </Link>
                         <Link
                           to="/admin-login"
                           style={{ fontSize: "0.78rem", color: "var(--tm3-text-soft)", textDecoration: "underline" }}
                           onClick={closeMenus}
                         >
-                          Admin Panel Operations
+                          Admin Operations
                         </Link>
                       </div>
                     </div>
@@ -423,15 +436,15 @@ function AppRoutes() {
                   <div className="tm3-mobile-drawer__nav">
                     <NavLink
                       end
-                      to="/"
+                      to="/student"
                       className={({ isActive }) => `tm3-mobile-drawer__link ${isActive ? "is-active" : ""}`}
                       onClick={closeMenus}
                     >
-                      <span>Academy Overview</span>
-                      <ArrowUpRight size={15} style={{ opacity: 0.5 }} />
+                      <span>Courses & Programmes</span>
+                      <ArrowUpRight size={15} style={{ opacity: 0.5 }} aria-hidden="true" />
                     </NavLink>
 
-                    {/* Explore Accordion Group */}
+                    {/* Resources Accordion Group */}
                     <div className="tm3-mobile-drawer__group">
                       <button
                         type="button"
@@ -439,60 +452,48 @@ function AppRoutes() {
                         onClick={() => setExploreOpen((v) => !v)}
                         aria-expanded={exploreOpen}
                       >
-                        <span>Explore Programmes & Tools</span>
-                        <ChevronDown size={17} style={{ transform: exploreOpen ? "rotate(180deg)" : "none", transition: "transform 0.2s" }} />
+                        <span>Resources & Practice</span>
+                        <ChevronDown size={17} style={{ transform: exploreOpen ? "rotate(180deg)" : "none", transition: "transform 0.2s" }} aria-hidden="true" />
                       </button>
 
                       {exploreOpen && (
                         <div className="tm3-mobile-drawer__sublinks">
-                          <Link to="/student" className="tm3-mobile-drawer__sublink" onClick={closeMenus}>
-                            <GraduationCap size={16} style={{ color: "var(--tm3-primary)" }} />
-                            <span><strong>Courses & Programmes</strong></span>
-                          </Link>
                           <Link to="/learning-videos" className="tm3-mobile-drawer__sublink" onClick={closeMenus}>
-                            <PlayCircle size={16} style={{ color: "var(--tm3-primary)" }} />
+                            <PlayCircle size={16} style={{ color: "var(--tm3-primary)" }} aria-hidden="true" />
                             <span><strong>Learning Library</strong></span>
                           </Link>
                           <Link to="/exam-prep" className="tm3-mobile-drawer__sublink" onClick={closeMenus}>
-                            <FileQuestion size={16} style={{ color: "var(--tm3-primary)" }} />
+                            <FileQuestion size={16} style={{ color: "var(--tm3-primary)" }} aria-hidden="true" />
                             <span><strong>Examination & CBT Simulator</strong></span>
                           </Link>
                           <Link to="/knowledge-hub" className="tm3-mobile-drawer__sublink" onClick={closeMenus}>
-                            <Compass size={16} style={{ color: "var(--tm3-primary)" }} />
+                            <Compass size={16} style={{ color: "var(--tm3-primary)" }} aria-hidden="true" />
                             <span><strong>Knowledge Hub</strong></span>
                           </Link>
                           <Link to="/tma-shorts" className="tm3-mobile-drawer__sublink" onClick={closeMenus}>
-                            <Film size={16} style={{ color: "var(--tm3-primary)" }} />
-                            <span><strong>TMA Shorts (Reels)</strong></span>
-                          </Link>
-                          <Link to="/webinars" className="tm3-mobile-drawer__sublink" onClick={closeMenus}>
-                            <UsersRound size={16} style={{ color: "var(--tm3-primary)" }} />
-                            <span><strong>Webinars</strong></span>
-                          </Link>
-                          <Link to="/workshops" className="tm3-mobile-drawer__sublink" onClick={closeMenus}>
-                            <BriefcaseBusiness size={16} style={{ color: "var(--tm3-primary)" }} />
-                            <span><strong>Workshops</strong></span>
+                            <Film size={16} style={{ color: "var(--tm3-primary)" }} aria-hidden="true" />
+                            <span><strong>TMA Shorts</strong></span>
                           </Link>
                         </div>
                       )}
                     </div>
 
                     <NavLink
-                      to="/instructors"
+                      to="/webinars"
                       className={({ isActive }) => `tm3-mobile-drawer__link ${isActive ? "is-active" : ""}`}
                       onClick={closeMenus}
                     >
-                      <span>Instructors Directory</span>
-                      <ArrowUpRight size={15} style={{ opacity: 0.5 }} />
+                      <span>Webinars</span>
+                      <ArrowUpRight size={15} style={{ opacity: 0.5 }} aria-hidden="true" />
                     </NavLink>
 
                     <NavLink
-                      to="/student"
+                      to="/workshops"
                       className={({ isActive }) => `tm3-mobile-drawer__link ${isActive ? "is-active" : ""}`}
                       onClick={closeMenus}
                     >
-                      <span>Course Catalogue</span>
-                      <ArrowUpRight size={15} style={{ opacity: 0.5 }} />
+                      <span>Workshops</span>
+                      <ArrowUpRight size={15} style={{ opacity: 0.5 }} aria-hidden="true" />
                     </NavLink>
                   </div>
 
@@ -504,6 +505,8 @@ function AppRoutes() {
                       <Link to="/privacy" onClick={closeMenus}>Privacy Policy</Link>
                       <span>•</span>
                       <Link to="/accessibility" onClick={closeMenus}>Accessibility</Link>
+                      <span>•</span>
+                      <Link to="/grievance" onClick={closeMenus}>Grievance</Link>
                     </div>
                     <small style={{ fontSize: "0.72rem", color: "var(--tm3-text-soft)", display: "block" }}>
                       © {new Date().getFullYear()} TerraMatrix Academy. All rights reserved.
@@ -549,6 +552,7 @@ function AppRoutes() {
           <Route path="/privacy" element={<PrivacyPolicy />} />
           <Route path="/terms" element={<TermsOfService />} />
           <Route path="/accessibility" element={<AccessibilityStatement />} />
+          <Route path="/grievance" element={<GrievancePortal />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </div>
@@ -592,6 +596,10 @@ function AppRoutes() {
               ·{" "}
               <Link to="/accessibility" style={{ color: "inherit", textDecoration: "underline" }}>
                 Accessibility
+              </Link>{" "}
+              ·{" "}
+              <Link to="/grievance" style={{ color: "inherit", textDecoration: "underline" }}>
+                Grievance & Copyright (India)
               </Link>
             </span>
             <span>Accessible · Responsive · Practice-led</span>

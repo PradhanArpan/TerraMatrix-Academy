@@ -101,7 +101,7 @@ export type LearningVideo = {
   submittedAt?: string;
 };
 
-export function readStoredArray<T>(key: string): T[] {
+function readStoredArray<T>(key: string): T[] {
   try {
     const raw = localStorage.getItem(key);
     if (!raw) return [];
@@ -128,7 +128,7 @@ export function normalizePublicAssetPath(value: unknown, fallback = ""): string 
   return assets?.[clean] || clean || fallbackValue;
 }
 
-export function normalizeCourse(value: Partial<Course>): Course {
+function normalizeCourse(value: Partial<Course>): Course {
   const instructorIds = Array.isArray(value.instructorIds)
     ? value.instructorIds.map(Number).filter(Number.isFinite)
     : [];
@@ -166,7 +166,7 @@ export function normalizeCourse(value: Partial<Course>): Course {
   };
 }
 
-export function normalizeInstructor(value: Partial<Instructor>): Instructor {
+function normalizeInstructor(value: Partial<Instructor>): Instructor {
   return {
     id: Number(value.id || Date.now()),
     name: String(value.name || "Instructor"),
@@ -189,7 +189,7 @@ export function normalizeInstructor(value: Partial<Instructor>): Instructor {
   };
 }
 
-export function normalizeEvent(value: Partial<AcademyEvent> & { imageFileId?: string }): AcademyEvent {
+function normalizeEvent(value: Partial<AcademyEvent> & { imageFileId?: string }): AcademyEvent {
   return {
     id: Number(value.id || Date.now()),
     title: String(value.title || "Untitled event"),
@@ -214,7 +214,7 @@ export function normalizeEvent(value: Partial<AcademyEvent> & { imageFileId?: st
   };
 }
 
-export function normalizeVideo(value: Partial<LearningVideo> & { thumbnailFileId?: string }): LearningVideo {
+function normalizeVideo(value: Partial<LearningVideo> & { thumbnailFileId?: string }): LearningVideo {
   return {
     id: Number(value.id || Date.now()),
     title: String(value.title || "Learning video"),
@@ -761,7 +761,7 @@ export function loadVideos(onlyPublished = true): LearningVideo[] {
   return onlyPublished ? data.filter((item) => item.status === "Published" && item.moderationStatus !== "Draft") : data;
 }
 
-export function normalizeCertification(value: string): string {
+function normalizeCertification(value: string): string {
   const clean = value.trim().toLowerCase();
   if (!clean || clean.includes("participation") || clean === "no" || clean.includes("announced")) {
     return "Participation Certificate";
@@ -829,4 +829,15 @@ export function deriveShortTitle(course: Pick<Course, "title" | "shortTitle">): 
   const using = course.title.match(/\busing\s+(.+)$/i)?.[1];
   if (using) return using.trim();
   return course.title.length > 54 ? `${course.title.slice(0, 54).trim()}…` : course.title;
+}
+
+/**
+ * Formats the primary instructor with affiliation (company/institution) for catalogue cards.
+ */
+export function formatCourseInstructorSummary(courseInstructors: Instructor[]): string {
+  const first = courseInstructors[0];
+  if (!first?.name) return "TerraMatrix Faculty";
+  const org = (first.affiliation || first.company || "").trim();
+  const withOrg = org ? `${first.name} · ${org}` : first.name;
+  return courseInstructors.length > 1 ? `${withOrg} (+${courseInstructors.length - 1})` : withOrg;
 }
