@@ -142,7 +142,7 @@ values
     '2027-03-31',
     false,
     'Open',
-    'https://crridom.gov.in/content/training-programs',
+    'https://www.crridom.gov.in/',
     'CSIR-CRRI Training Programmes',
     'B.Tech/M.Tech / M.Sc candidates interested in highway materials, GIS and soil dynamics.',
     'Work with CSIR scientists on pavement testing, remote sensing for alignments, and ground improvement.',

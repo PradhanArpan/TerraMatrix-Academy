@@ -99,6 +99,8 @@ html, body { background: var(--tm3-canvas); color: var(--tm3-ink); font-family: 
 body { line-height: 1.5; }
 ::selection { background: var(--tm3-lime); color: var(--tm3-green-950); }
 a, button, input, select, textarea { font-family: inherit; }
+input:not([type="checkbox"]):not([type="radio"]), select, textarea { background: var(--tm3-surface); color: var(--tm3-ink); border: 1px solid var(--tm3-line-strong); }
+input::placeholder, textarea::placeholder { color: var(--tm3-subtle); opacity: 1; }
 a, a:visited { color: inherit; text-decoration: none; }
 button, a { transition: transform var(--tm3-transition), box-shadow var(--tm3-transition), background var(--tm3-transition), color var(--tm3-transition), border-color var(--tm3-transition); }
 button:not(:disabled):hover, a:hover { transform: translateY(-1px); }
@@ -183,6 +185,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .tm3-button--lime:hover, .tm3-button--lime:focus { background: #e2ff7e !important; box-shadow: 0 12px 28px rgba(214,245,109,.22); }
 .tm3-button--outline, .tm3-button--outline:visited { color: var(--tm3-ink); background: transparent; border-color: var(--tm3-line-strong); }
 .tm3-button--outline:hover { background: var(--tm3-surface); }
+.tm3-button--outline-light, .tm3-button--outline-light:visited { color: #ffffff; background: transparent; border-color: rgba(255,255,255,.35); }
+.tm3-button--outline-light:hover, .tm3-button--outline-light:focus { color: #ffffff; background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.72); }
 .tm3-button--ghost { color: var(--tm3-green-700); background: transparent; padding-inline: 4px; min-height: auto; }
 .tm3-button--danger { color: var(--tm3-danger); background: var(--tm3-danger-soft); border-color: color-mix(in srgb, var(--tm3-danger) 18%, transparent); }
 
@@ -1245,6 +1249,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .tm3-modal--composer { width:min(820px,100%); }
 .tm3-modal__head { display:flex; justify-content:space-between; gap:18px; align-items:flex-start; margin-bottom:20px; }
 .tm3-modal__head h2 { margin:8px 0 0; font-family:var(--tm3-font-display); font-size:1.65rem; }
+.tm3-modal__head .tm3-modal__close { position: static; flex-shrink: 0; }
 .tm3-modal__head > button { display:grid; place-items:center; width:38px; height:38px; border:1px solid var(--tm3-border); border-radius:11px; background:var(--tm3-surface); color:var(--tm3-text); cursor:pointer; }
 .tm3-composer-types { display:grid; grid-template-columns:repeat(5,1fr); gap:7px; margin-bottom:18px; }
 .tm3-composer-types button { min-height:76px; display:grid; place-items:center; gap:5px; padding:9px; border:1px solid var(--tm3-border); border-radius:13px; background:var(--tm3-surface); color:var(--tm3-text-soft); font-size:.74rem; font-weight:800; cursor:pointer; }
@@ -2455,6 +2460,69 @@ button.tm3-mooc-unit-row {
   display: grid;
   gap: 16px;
   box-shadow: var(--tm3-shadow-xs);
+}
+
+.tm3-viva-prompt {
+  background: var(--tm3-surface);
+  color: var(--tm3-ink);
+  border: 1px solid var(--tm3-border);
+}
+
+.tm3-viva-prompt:hover {
+  background: var(--tm3-surface-muted);
+  border-color: var(--tm3-border-strong);
+  color: var(--tm3-ink);
+}
+
+.tm3-viva-prompt__discipline {
+  color: var(--tm3-muted);
+  font-weight: 700;
+}
+
+.tm3-viva-prompt.is-selected .tm3-viva-prompt__discipline {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+:root[data-theme="dark"] .tm3-viva-prompt.is-selected:hover .tm3-viva-prompt__discipline {
+  color: var(--tm3-lime);
+}
+
+.tm3-cbt-header {
+  min-height: 60px;
+  padding: 8px 20px;
+  background: var(--tm3-surface);
+  border-bottom: 1px solid var(--tm3-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 12px;
+}
+
+.tm3-cbt-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.tm3-cbt-question {
+  flex: 1 1 72%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--tm3-border);
+  overflow-y: auto;
+  padding: 22px 28px;
+}
+
+.tm3-cbt-palette {
+  flex: 0 0 300px;
+  background: var(--tm3-surface);
+  display: flex;
+  flex-direction: column;
+  padding: 18px;
+  overflow-y: auto;
 }
 
 

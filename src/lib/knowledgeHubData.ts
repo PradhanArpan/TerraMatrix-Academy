@@ -280,7 +280,7 @@ const DEFAULT_OPPORTUNITIES: OpportunityItem[] = [
     mode: "On-site",
     deadline: "31 March 2027",
     deadlineIso: "2027-03-31",
-    officialUrl: "https://crridom.gov.in/content/training-programs",
+    officialUrl: "https://www.crridom.gov.in/",
     verified: true,
     eligibility: "B.Tech/M.Tech / M.Sc candidates with interest in highway materials, GIS and soil dynamics.",
     description: "Work with premier transport scientists on accelerated pavement testing, satellite remote sensing for highway alignment, and geotechnical ground improvement.",

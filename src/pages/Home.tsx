@@ -299,7 +299,7 @@ export default function Home() {
             </p>
             <div className="tm3-hero__actions">
               <Link className="tm3-button tm3-button--lime" to="/student">Explore learning pathways <ArrowRight size={18} /></Link>
-              <button className="tm3-button tm3-button--outline" type="button" onClick={() => setShowEnquiry(true)} style={{ color: "white", borderColor: "rgba(255,255,255,.35)" }}>Talk to the Academy</button>
+              <button className="tm3-button tm3-button--outline-light" type="button" onClick={() => setShowEnquiry(true)}>Talk to the Academy</button>
             </div>
             <div className="tm3-hero__proof">
               <span><CheckCircle2 size={15} /> Practice-oriented</span>
@@ -671,7 +671,7 @@ export default function Home() {
         </div>
         <div className="tm3-cta__actions">
           <button className="tm3-button tm3-button--lime" type="button" onClick={() => { setEnquiryError(""); setShowEnquiry(true); }}>Enquire now <ArrowRight size={17} aria-hidden="true" /></button>
-          <Link className="tm3-button tm3-button--outline" to="/instructors" style={{ color: "white", borderColor: "rgba(255,255,255,.3)" }}>Meet the instructors</Link>
+          <Link className="tm3-button tm3-button--outline-light" to="/instructors">Meet the instructors</Link>
         </div>
       </section>
 

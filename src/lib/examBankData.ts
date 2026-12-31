@@ -2000,7 +2000,7 @@ export function loadExamTracks(): ExamTrack[] {
       sampleQuestionsCount: sampleCount,
       badge: `${track.headCategory.split(" ")[0]} · ${actualCount} Verified Qs`,
     };
-  });
+  }).filter((track) => track.totalQuestions > 0);
 }
 
 export function loadExamQuestions(trackId?: string, topic?: string): ExamQuestion[] {

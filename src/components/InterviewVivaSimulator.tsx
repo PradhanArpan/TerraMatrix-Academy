@@ -150,18 +150,17 @@ export function InterviewVivaSimulator() {
                 key={scenario.id}
                 type="button"
                 onClick={() => setSelectedId(scenario.id)}
-                className={`tm3-button ${isSelected ? "tm3-button--dark" : "tm3-button--ghost"}`}
+                className={`tm3-button tm3-viva-prompt ${isSelected ? "tm3-button--dark is-selected" : ""}`}
                 style={{
                   justifyContent: "space-between",
                   textAlign: "left",
                   padding: "12px 14px",
                   minHeight: "auto",
                   borderRadius: 12,
-                  border: isSelected ? undefined : "1px solid var(--tm3-border)",
                 }}
               >
                 <div style={{ display: "grid", gap: 3 }}>
-                  <span style={{ fontSize: "0.7rem", opacity: 0.82 }}>{scenario.discipline}</span>
+                  <span className="tm3-viva-prompt__discipline" style={{ fontSize: "0.7rem" }}>{scenario.discipline}</span>
                   <strong style={{ fontSize: "0.86rem", lineHeight: 1.3 }}>{scenario.title}</strong>
                 </div>
                 {isDone ? (

@@ -495,19 +495,7 @@ export default function ExamPractice() {
             overflow: "hidden",
           }}
         >
-          <header
-            style={{
-              height: 60,
-              padding: "0 20px",
-              background: "var(--tm3-surface)",
-              borderBottom: "1px solid var(--tm3-border)",
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              flexShrink: 0,
-              gap: 12,
-            }}
-          >
+          <header className="tm3-cbt-header">
             <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
               <span style={{ fontWeight: 800, fontSize: "0.98rem", color: "var(--tm3-primary-ink)", display: "flex", alignItems: "center", gap: 7, whiteSpace: "nowrap" }}>
                 <Award size={17} aria-hidden="true" /> CBT Console
@@ -553,17 +541,8 @@ export default function ExamPractice() {
             </div>
           </header>
 
-          <div style={{ display: "flex", flex: 1, overflow: "hidden" }}>
-            <section
-              style={{
-                flex: "1 1 72%",
-                display: "flex",
-                flexDirection: "column",
-                borderRight: "1px solid var(--tm3-border)",
-                overflowY: "auto",
-                padding: "22px 28px",
-              }}
-            >
+          <div className="tm3-cbt-body">
+            <section className="tm3-cbt-question">
               {currentQ && (
                 <>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--tm3-border)", paddingBottom: 12, marginBottom: 18, flexWrap: "wrap", gap: 8 }}>
@@ -650,16 +629,7 @@ export default function ExamPractice() {
               )}
             </section>
 
-            <aside
-              style={{
-                flex: "0 0 300px",
-                background: "var(--tm3-surface)",
-                display: "flex",
-                flexDirection: "column",
-                padding: 18,
-                overflowY: "auto",
-              }}
-            >
+            <aside className="tm3-cbt-palette">
               <div style={{ marginBottom: 16 }}>
                 <span className="tm3-eyebrow" style={{ marginBottom: 8, display: "block" }}>
                   Question Palette

@@ -44,7 +44,7 @@ const OFFICIAL_WATCHLIST: WatchFeed[] = [
     organization: "Central Road Research Institute (CSIR-CRRI)",
     category: "Research Fellowship",
     discipline: "Civil & Infrastructure",
-    officialUrl: "https://crridom.gov.in/content/training-programs",
+    officialUrl: "https://www.crridom.gov.in/",
     sourceFeed: "CSIR-CRRI Training Programmes",
   },
   {
