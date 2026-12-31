@@ -2458,8 +2458,29 @@ button.tm3-mooc-unit-row {
   border-radius: 12px;
   padding: 22px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   box-shadow: var(--tm3-shadow-xs);
+}
+
+.tm3-paper-sheet > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 0 6px;
+}
+
+.katex {
+  max-width: 100%;
 }
 
 .tm3-viva-prompt {

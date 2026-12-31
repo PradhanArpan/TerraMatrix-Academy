@@ -700,16 +700,17 @@
   }
 
   .tm3-exam-shell {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }
 
   .tm3-exam-rail {
     position: static;
+    min-width: 0;
   }
 
   .tm3-paper-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
   }
 

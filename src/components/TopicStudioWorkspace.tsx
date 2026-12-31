@@ -434,7 +434,7 @@ export function TopicStudioWorkspace({
       {/* MODE 3: EQUATIONS & VERIFICATION CODE */}
       {studioTab === "formulas" && (
         <div className="tm3-paper-sheet">
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 14 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(260px, 100%), 1fr))", gap: 14, minWidth: 0 }}>
             {activePack.formulaCards.map((fc) => (
               <div
                 key={fc.label}
@@ -444,17 +444,21 @@ export function TopicStudioWorkspace({
                   background: "var(--tm3-surface-muted)",
                   border: "1px solid var(--tm3-border)",
                   display: "grid",
+                  gridTemplateColumns: "minmax(0, 1fr)",
                   gap: 8,
+                  minWidth: 0,
+                  maxWidth: "100%",
+                  boxSizing: "border-box",
                 }}
               >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                  <strong style={{ fontSize: "0.9rem", color: "var(--tm3-ink)" }}>{fc.label}</strong>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, minWidth: 0 }}>
+                  <strong style={{ fontSize: "0.9rem", color: "var(--tm3-ink)", overflowWrap: "anywhere" }}>{fc.label}</strong>
                   <Badge>{fc.units}</Badge>
                 </div>
-                <div style={{ padding: "8px 10px", borderRadius: 8, background: "var(--tm3-surface)", color: "var(--tm3-primary-ink)" }}>
+                <div style={{ padding: "8px 10px", borderRadius: 8, background: "var(--tm3-surface)", color: "var(--tm3-primary-ink)", minWidth: 0, maxWidth: "100%", overflowX: "auto" }}>
                   <MathText text={fc.latex} />
                 </div>
-                <p style={{ margin: 0, fontSize: "0.8rem", color: "var(--tm3-text-soft)", lineHeight: 1.5 }}>
+                <p style={{ margin: 0, fontSize: "0.8rem", color: "var(--tm3-text-soft)", lineHeight: 1.5, overflowWrap: "anywhere" }}>
                   <MathText text={fc.note} />
                 </p>
               </div>

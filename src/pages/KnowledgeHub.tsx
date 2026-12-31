@@ -269,7 +269,7 @@ export default function KnowledgeHub() {
                         Instant search across symbols, governing equations, SI units and exam traps.
                       </p>
                     </div>
-                    <div style={{ minWidth: 250 }}>
+                    <div style={{ minWidth: 0, flex: "1 1 240px", maxWidth: "100%" }}>
                       <div style={{ position: "relative" }}>
                         <Search size={14} style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: "var(--tm3-text-soft)" }} />
                         <input
@@ -314,7 +314,7 @@ export default function KnowledgeHub() {
                   <EmptyState icon="book" title="No dictionary entries matched" description="Clear A–Z filter or search keyword." />
                 ) : (
                   <div className="tm3-exam-shell" style={{ gap: 14 }}>
-                    <div className="tm3-paper-sheet" style={{ gap: 6, padding: 12 }}>
+                    <div className="tm3-paper-sheet" style={{ gap: 6, padding: 12, minWidth: 0 }}>
                       {filteredDictionary.map((term) => {
                         const isSelected = term.id === activeTerm?.id;
                         return (
@@ -338,7 +338,7 @@ export default function KnowledgeHub() {
                               gap: 8,
                             }}
                           >
-                            <div>
+                            <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
                               <strong style={{ fontSize: "0.84rem", display: "block" }}>{term.term}</strong>
                               <span style={{ fontSize: "0.7rem", opacity: 0.85 }}>{term.department}</span>
                             </div>
@@ -372,7 +372,7 @@ export default function KnowledgeHub() {
                         </p>
 
                         {activeTerm.formula && (
-                          <div style={{ padding: 14, borderRadius: 10, background: "var(--tm3-primary-soft)", border: "1px solid var(--tm3-border-strong)", color: "var(--tm3-primary-ink)" }}>
+                          <div style={{ padding: 14, borderRadius: 10, background: "var(--tm3-primary-soft)", border: "1px solid var(--tm3-border-strong)", color: "var(--tm3-primary-ink)", minWidth: 0, maxWidth: "100%", overflowX: "auto" }}>
                             <strong style={{ display: "block", fontSize: "0.72rem", textTransform: "uppercase", marginBottom: 4 }}>
                               Governing Equation
                             </strong>
@@ -381,16 +381,16 @@ export default function KnowledgeHub() {
                         )}
 
                         {activeTerm.misconception && (
-                          <div style={{ padding: 12, borderRadius: 10, background: "var(--tm3-danger-soft)", border: "1px solid var(--tm3-border)", display: "flex", gap: 8, alignItems: "flex-start", fontSize: "0.84rem", color: "var(--tm3-ink)" }}>
+                          <div style={{ padding: 12, borderRadius: 10, background: "var(--tm3-danger-soft)", border: "1px solid var(--tm3-border)", display: "flex", gap: 8, alignItems: "flex-start", fontSize: "0.84rem", color: "var(--tm3-ink)", minWidth: 0 }}>
                             <AlertTriangle size={16} color="var(--tm3-danger)" style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
-                            <div>
+                            <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
                               <strong>Common Trap: </strong>
                               <MathText text={activeTerm.misconception} />
                             </div>
                           </div>
                         )}
 
-                        <div style={{ fontSize: "0.84rem", color: "var(--tm3-text-soft)", lineHeight: 1.55 }}>
+                        <div style={{ fontSize: "0.84rem", color: "var(--tm3-text-soft)", lineHeight: 1.55, overflowWrap: "anywhere" }}>
                           <strong>Applied Significance:</strong> {activeTerm.significance}
                         </div>
 
