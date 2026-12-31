@@ -1,32 +1,30 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  AlertCircle,
   ArrowUpRight,
   Award,
   BookOpen,
   Calendar,
-  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Clock,
   Compass,
   FileQuestion,
-  Filter,
-  HelpCircle,
-  Layers,
-  Lock,
+  GraduationCap,
   MessageSquareText,
   Play,
-  RotateCcw,
   Search,
   Shuffle,
   Sparkles,
-  Unlock,
   X,
-  XCircle,
 } from "lucide-react";
 import { Badge, EmptyState, Metric, PageIntro } from "../components/Ui";
 import { InterviewVivaSimulator } from "../components/InterviewVivaSimulator";
+import {
+  PyqArchivePanel,
+  QuestionResponseInput,
+  TopicTutorPanel,
+} from "../components/ExamStudyModes";
+import { MathText } from "../components/MathText";
 import {
   ENGINEERING_BRANCHES,
   loadExamCalendars,
@@ -39,11 +37,13 @@ import {
   shuffleQuestions,
   saveUserExamAttempt,
   loadUserExamAttempts,
+  evaluateQuestionResponse,
+  isQuestionAttempted,
   type ExamTrack,
   type ExamQuestion,
-  type ExamTrackId,
   type ExamAttemptResult,
   type ExamHeadCategory,
+  type UserQuestionResponse,
 } from "../lib/examBankData";
 
 type QuestionStatus = "not_visited" | "not_answered" | "answered" | "marked_for_review";
@@ -58,9 +58,10 @@ const EXAM_HEAD_ORDER: ExamHeadCategory[] = [
 ];
 
 export default function ExamPractice() {
-  const [prepTab, setPrepTab] = useState<"cbt" | "interview" | "calendars">("cbt");
+  const [prepTab, setPrepTab] = useState<"cbt" | "pyq" | "tutor" | "interview" | "calendars">("cbt");
   const [tracks, setTracks] = useState<ExamTrack[]>([]);
   const [calendars, setCalendars] = useState<ExamCalendarItem[]>([]);
+  const [recentAttempts, setRecentAttempts] = useState<ExamAttemptResult[]>([]);
   const [calendarBranch, setCalendarBranch] = useState<string>("All");
   const [selectedDiscipline, setSelectedDiscipline] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState("");
@@ -70,7 +71,7 @@ export default function ExamPractice() {
   const [cbtTrack, setCbtTrack] = useState<ExamTrack | null>(null);
   const [cbtQuestions, setCbtQuestions] = useState<ExamQuestion[]>([]);
   const [currentIndex, setCurrentIndex] = useState<number>(0);
-  const [userAnswers, setUserAnswers] = useState<Record<string, number>>({});
+  const [userAnswers, setUserAnswers] = useState<Record<string, UserQuestionResponse>>({});
   const [reviewedIds, setReviewedIds] = useState<Record<string, boolean>>({});
   const [visitedIds, setVisitedIds] = useState<Record<string, boolean>>({});
   const [secondsRemaining, setSecondsRemaining] = useState<number>(1800); // 30 mins
@@ -93,6 +94,7 @@ export default function ExamPractice() {
         setStudentLogin(null);
       }
     }
+    setRecentAttempts(loadUserExamAttempts().slice(0, 3));
   }, []);
 
   // Timer effect for CBT modal
@@ -191,9 +193,9 @@ export default function ExamPractice() {
     setIsCbtOpen(true);
   };
 
-  // Select Option
-  const handleSelectOption = (qId: string, optIndex: number) => {
-    setUserAnswers((prev) => ({ ...prev, [qId]: optIndex }));
+  // Update Answer Response (MCQ, MSQ, or NAT)
+  const handleResponseChange = (qId: string, next: UserQuestionResponse) => {
+    setUserAnswers((prev) => ({ ...prev, [qId]: next }));
   };
 
   const handleClearOption = (qId: string) => {
@@ -228,19 +230,14 @@ export default function ExamPractice() {
     const answersRecord: Record<string, { selected: number; correct: number; isCorrect: boolean }> = {};
 
     cbtQuestions.forEach((q) => {
-      const selected = userAnswers[q.id];
-      const isAnswered = selected !== undefined;
-      const isCorrect = isAnswered && selected === q.correctIndex;
-
-      if (isAnswered) {
-        if (isCorrect) score += 1;
-        else score = Math.max(0, score - 0.33); // standard negative marking
-      }
+      const response = userAnswers[q.id];
+      const evalResult = evaluateQuestionResponse(q, response);
+      score = Math.max(0, score + evalResult.deltaMarks);
 
       answersRecord[q.id] = {
-        selected: isAnswered ? selected : -1,
+        selected: response?.selectedIndex ?? -1,
         correct: q.correctIndex,
-        isCorrect: isCorrect,
+        isCorrect: evalResult.isCorrect,
       };
     });
 
@@ -262,6 +259,7 @@ export default function ExamPractice() {
     };
 
     saveUserExamAttempt(result);
+    setRecentAttempts(loadUserExamAttempts().slice(0, 3));
     setExamResult(result);
     setIsResultOpen(true);
   };
@@ -278,7 +276,7 @@ export default function ExamPractice() {
 
   // Palette Status Resolver
   const getQuestionStatus = (q: ExamQuestion): QuestionStatus => {
-    const isAnswered = userAnswers[q.id] !== undefined;
+    const isAnswered = isQuestionAttempted(q, userAnswers[q.id]);
     const isReviewed = reviewedIds[q.id];
     const isVisited = visitedIds[q.id];
 
@@ -344,7 +342,27 @@ export default function ExamPractice() {
             style={{ minHeight: 42, padding: "9px 18px" }}
             onClick={() => setPrepTab("cbt")}
           >
-            <FileQuestion size={16} aria-hidden="true" /> CBT Mock Tests ({tracks.length})
+            <FileQuestion size={16} aria-hidden="true" /> Timed CBT Tests ({tracks.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={prepTab === "pyq"}
+            className={`tm3-button ${prepTab === "pyq" ? "tm3-button--dark" : "tm3-button--outline"}`}
+            style={{ minHeight: 42, padding: "9px 18px" }}
+            onClick={() => setPrepTab("pyq")}
+          >
+            <GraduationCap size={16} aria-hidden="true" /> Past-Year Archive (PYQ)
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={prepTab === "tutor"}
+            className={`tm3-button ${prepTab === "tutor" ? "tm3-button--dark" : "tm3-button--outline"}`}
+            style={{ minHeight: 42, padding: "9px 18px" }}
+            onClick={() => setPrepTab("tutor")}
+          >
+            <BookOpen size={16} aria-hidden="true" /> Topic Tutor Mode
           </button>
           <button
             type="button"
@@ -354,7 +372,7 @@ export default function ExamPractice() {
             style={{ minHeight: 42, padding: "9px 18px" }}
             onClick={() => setPrepTab("interview")}
           >
-            <MessageSquareText size={16} aria-hidden="true" /> Interview & Viva Simulator
+            <MessageSquareText size={16} aria-hidden="true" /> Technical Viva & Board Prep
           </button>
           <button
             type="button"
@@ -368,6 +386,8 @@ export default function ExamPractice() {
           </button>
         </div>
 
+        {prepTab === "pyq" && <PyqArchivePanel />}
+        {prepTab === "tutor" && <TopicTutorPanel />}
         {prepTab === "interview" && <InterviewVivaSimulator />}
 
         {prepTab === "calendars" && (
@@ -466,6 +486,32 @@ export default function ExamPractice() {
 
         {prepTab === "cbt" && (
           <>
+        {recentAttempts.length > 0 && (
+          <div
+            style={{
+              padding: "14px 18px",
+              borderRadius: 12,
+              background: "var(--tm3-surface)",
+              border: "1px solid var(--tm3-border)",
+              marginBottom: 20,
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 12,
+            }}
+          >
+            <div>
+              <strong style={{ fontSize: "0.86rem", color: "var(--tm3-ink)", display: "block" }}>
+                Recent Assessment Record
+              </strong>
+              <span style={{ fontSize: "0.76rem", color: "var(--tm3-text-soft)" }}>
+                Latest: {recentAttempts[0].topic} — {recentAttempts[0].score}/{recentAttempts[0].totalQuestions} ({recentAttempts[0].percentage}%)
+              </span>
+            </div>
+            <Badge tone="green">{recentAttempts.length} logged run(s)</Badge>
+          </div>
+        )}
         {/* Discipline Filters & Search */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 14, marginBottom: 28 }}>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -587,11 +633,11 @@ export default function ExamPractice() {
                     <div style={{ display: "flex", alignItems: "center", gap: 12, flexShrink: 0 }}>
                       <button
                         type="button"
-                        className="tm3-button tm3-button--gold"
+                        className="tm3-button tm3-button--dark"
                         onClick={() => launchCbt(track, false)}
                         style={{ fontSize: "0.86rem", padding: "8px 18px", minHeight: 40, fontWeight: 700 }}
                       >
-                        <Play size={14} fill="currentColor" /> CBT Simulator
+                        <Play size={14} fill="currentColor" /> Launch Timed CBT
                       </button>
                     </div>
                   </article>
@@ -717,50 +763,24 @@ export default function ExamPractice() {
                       )}
                     </div>
                     <div style={{ fontSize: "0.8rem", color: "var(--tm3-text-soft)", fontWeight: 700 }}>
-                      Marks: <span style={{ color: "var(--tm3-primary-ink)" }}>+1.00</span> | Negative: <span style={{ color: "var(--tm3-danger)" }}>-0.33</span>
+                      {(currentQ.questionType || "MCQ") === "MCQ"
+                        ? <>Marks: <span style={{ color: "var(--tm3-primary-ink)" }}>+1.00</span> | Negative: <span style={{ color: "var(--tm3-danger)" }}>-0.33</span></>
+                        : <>Format: <span style={{ color: "var(--tm3-primary-ink)" }}>{currentQ.questionType}</span> | Marks: <span style={{ color: "var(--tm3-primary-ink)" }}>+1.00</span> (0 negative)</>}
                     </div>
                   </div>
 
                   {/* Question Statement */}
                   <div style={{ fontSize: "1.05rem", color: "var(--tm3-ink)", lineHeight: 1.6, marginBottom: 24, fontWeight: 500 }}>
-                    {currentQ.question}
+                    <MathText text={currentQ.question} />
                   </div>
 
-                  {/* Options List */}
-                  <div style={{ display: "grid", gap: 12, marginBottom: 30 }}>
-                    {currentQ.options.map((opt, optIdx) => {
-                      const isSelected = userAnswers[currentQ.id] === optIdx;
-                      return (
-                        <label
-                          key={optIdx}
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 14,
-                            padding: "14px 18px",
-                            borderRadius: 12,
-                            background: isSelected ? "var(--tm3-primary-soft)" : "var(--tm3-surface)",
-                            border: `2px solid ${isSelected ? "var(--tm3-primary-ink)" : "var(--tm3-border)"}`,
-                            cursor: "pointer",
-                            transition: "all .15s",
-                          }}
-                        >
-                          <input
-                            type="radio"
-                            name={`cbt-option-${currentQ.id}`}
-                            checked={isSelected}
-                            onChange={() => handleSelectOption(currentQ.id, optIdx)}
-                            style={{ accentColor: "var(--tm3-primary-ink)", width: 18, height: 18 }}
-                          />
-                          <span style={{ fontWeight: 800, color: isSelected ? "var(--tm3-primary-ink)" : "var(--tm3-text-soft)", width: 24 }}>
-                            {String.fromCharCode(65 + optIdx)}.
-                          </span>
-                          <span style={{ fontSize: "0.95rem", color: "var(--tm3-ink)" }}>
-                            {opt}
-                          </span>
-                        </label>
-                      );
-                    })}
+                  {/* Options / NAT Input */}
+                  <div style={{ marginBottom: 30 }}>
+                    <QuestionResponseInput
+                      question={currentQ}
+                      response={userAnswers[currentQ.id]}
+                      onChange={(next) => handleResponseChange(currentQ.id, next)}
+                    />
                   </div>
 
                   {/* CBT Navigation & Action Bottom Bar */}
@@ -779,7 +799,7 @@ export default function ExamPractice() {
                         className="tm3-button tm3-button--ghost"
                         onClick={() => handleClearOption(currentQ.id)}
                         style={{ fontSize: "0.82rem", padding: "6px 14px" }}
-                        disabled={userAnswers[currentQ.id] === undefined}
+                        disabled={!isQuestionAttempted(currentQ, userAnswers[currentQ.id])}
                       >
                         Clear Response
                       </button>
@@ -1027,30 +1047,35 @@ export default function ExamPractice() {
                           )}
                         </div>
 
-                        <p style={{ margin: "0 0 10px", fontSize: "0.92rem", color: "var(--tm3-ink)", lineHeight: 1.5 }}>
-                          {q.question}
-                        </p>
+                        <div style={{ fontSize: "0.92rem", color: "var(--tm3-ink)", lineHeight: 1.5, marginBottom: 10 }}>
+                          <MathText text={q.question} />
+                        </div>
 
                         <div style={{ padding: "8px 12px", borderRadius: 8, background: "var(--tm3-surface-muted)", fontSize: "0.82rem", marginBottom: 10 }}>
                           <div>
-                            <strong>Correct Answer:</strong> Option {String.fromCharCode(65 + q.correctIndex)} — {q.options[q.correctIndex]}
+                            <strong>Correct Answer:</strong>{" "}
+                            {q.questionType === "NAT" && q.natRange
+                              ? `${q.natRange[0]} to ${q.natRange[1]} ${q.natUnit || ""}`
+                              : q.questionType === "MSQ"
+                              ? (q.correctIndices || [q.correctIndex]).map((i) => String.fromCharCode(65 + i)).join(", ")
+                              : <>Option {String.fromCharCode(65 + q.correctIndex)} — <MathText text={q.options[q.correctIndex]} /></>}
                           </div>
-                          {wasAttempted && !isCorrect && (
+                          {wasAttempted && !isCorrect && q.questionType !== "NAT" && q.options[ans.selected] && (
                             <div style={{ color: "var(--tm3-danger)", marginTop: 4 }}>
-                              <strong>Your Selection:</strong> Option {String.fromCharCode(65 + ans.selected)} — {q.options[ans.selected]}
+                              <strong>Your Selection:</strong> Option {String.fromCharCode(65 + ans.selected)} — <MathText text={q.options[ans.selected]} />
                             </div>
                           )}
                         </div>
 
                         {/* Derivation / Explanation */}
-                        <div style={{ padding: 12, borderRadius: 10, background: "rgba(16,185,129,.06)", border: "1px solid rgba(16,185,129,.18)", fontSize: "0.82rem", lineHeight: 1.55 }}>
+                        <div style={{ padding: 12, borderRadius: 10, background: "var(--tm3-primary-soft)", border: "1px solid var(--tm3-border-strong)", fontSize: "0.82rem", lineHeight: 1.55 }}>
                           <strong style={{ color: "var(--tm3-primary-ink)", display: "block", marginBottom: 4 }}>
-                            Scientific Derivation & Reference:
+                            Worked Derivation & Reference:
                           </strong>
-                          {q.explanation}
+                          <MathText text={q.explanation} />
                           {q.formulaOrSnippet && (
-                            <div style={{ marginTop: 6, fontFamily: "monospace", color: "var(--tm3-primary-ink)", fontWeight: 700 }}>
-                              Formula: {q.formulaOrSnippet}
+                            <div style={{ marginTop: 6, color: "var(--tm3-primary-ink)", fontWeight: 700 }}>
+                              <MathText text={`$$${q.formulaOrSnippet}$$`} />
                             </div>
                           )}
                         </div>

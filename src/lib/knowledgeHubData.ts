@@ -15,6 +15,18 @@ export const ENGINEERING_BRANCHES: EngineeringBranch[] = [
   "General Engineering & Applied Sciences",
 ];
 
+/**
+ * Future-ready discipline mapping that expands beyond engineering without breaking legacy branch keys.
+ */
+export const DISCIPLINE_TRACKS: Array<{ branch: EngineeringBranch; label: string }> = [
+  { branch: "Civil & Infrastructure", label: "Infrastructure & Built Systems" },
+  { branch: "Mechanical & Aerospace", label: "Mechanics, Energy & Robotics" },
+  { branch: "Electrical & Electronics", label: "Circuits, Signals & Instrumentation" },
+  { branch: "Computer Science & AI", label: "Computation, Data & AI" },
+  { branch: "Earth & Geospatial Sciences", label: "Earth, Climate & Geospatial" },
+  { branch: "General Engineering & Applied Sciences", label: "Applied Sciences & Interdisciplinary" },
+];
+
 export type ExamCalendarItem = {
   id: string;
   examName: string;
@@ -44,6 +56,9 @@ export type OpportunityItem = {
   location: string;
   mode: "On-site" | "Remote" | "Hybrid";
   deadline: string;
+  /** Optional ISO date (YYYY-MM-DD) used for deterministic urgency sorting & auto-archiving */
+  deadlineIso?: string;
+  isRolling?: boolean;
   officialUrl: string;
   verified: boolean;
   eligibility: string;
@@ -198,40 +213,6 @@ const DEFAULT_EXAM_CALENDARS: ExamCalendarItem[] = [
 // Initial Seed Data for Opportunities (Internships, Fellowships, Hackathons)
 const DEFAULT_OPPORTUNITIES: OpportunityItem[] = [
   {
-    id: "opp_iit_surge",
-    title: "IIT Kanpur SURGE Summer Research Fellowship",
-    organization: "Indian Institute of Technology Kanpur",
-    type: "Research Fellowship",
-    branch: "General Engineering & Applied Sciences",
-    department: "Interdisciplinary Engineering & Computational Sciences",
-    specialization: "Scientific Computing, Finite Element Mechanics & Materials",
-    stipendOrPrize: "₹15,000 / month + Campus Hostel",
-    location: "IIT Kanpur Campus, Uttar Pradesh",
-    mode: "On-site",
-    deadline: "15 February 2026",
-    officialUrl: "https://www.iitk.ac.in/surge",
-    verified: true,
-    eligibility: "Undergraduates in 3rd year with minimum 7.5 CGPA from recognized engineering colleges.",
-    description: "8-week intensive research program under senior faculty mentors, focusing on advanced simulations, structural mechanics, water modeling, and machine learning.",
-  },
-  {
-    id: "opp_csir_intern",
-    title: "CSIR-CRRI National Summer Research Internship",
-    organization: "Central Road Research Institute (CSIR-CRRI)",
-    type: "Research Fellowship",
-    branch: "Civil & Infrastructure",
-    department: "Transportation & Geotechnical Engineering",
-    specialization: "Pavement Mechanics, Subsurface Soil Stabilization & GIS",
-    stipendOrPrize: "Certificate + Research Project Credits + Laboratory Access",
-    location: "New Delhi",
-    mode: "On-site",
-    deadline: "31 March 2026",
-    officialUrl: "https://crridom.gov.in/content/training-programs",
-    verified: true,
-    eligibility: "B.Tech/M.Tech Civil Engineering candidates with interest in highway materials and soil dynamics.",
-    description: "Work with premier transport scientists on accelerated pavement testing, satellite remote sensing for highway alignment, and geotechnical ground improvement.",
-  },
-  {
     id: "opp_lt_bis",
     title: "L&T Build India Scholarship (BIS) & Project Internship",
     organization: "Larsen & Toubro Construction",
@@ -242,28 +223,30 @@ const DEFAULT_OPPORTUNITIES: OpportunityItem[] = [
     stipendOrPrize: "100% M.Tech Tuition at IIT/NIT + ₹13,400 / month Stipend + Job Offer",
     location: "IIT Madras / IIT Delhi / NIT Trichy + L&T Project Sites",
     mode: "On-site",
-    deadline: "10 January 2026",
+    deadline: "10 January 2027",
+    deadlineIso: "2027-01-10",
     officialUrl: "https://www.lntecc.com/careers/build-india-scholarship",
     verified: true,
     eligibility: "Final-year B.E. / B.Tech Civil Engineering with minimum 70% aggregate.",
     description: "Prestigious 2-year sponsorship for M.Tech in Construction Technology & Management with permanent absorption as Executive Engineer at L&T.",
   },
   {
-    id: "opp_sih_hackathon",
-    title: "Smart India Hackathon (SIH) – Infrastructure & Clean Tech Theme",
-    organization: "Ministry of Education & AICTE",
-    type: "Hackathon & Competition",
+    id: "opp_iit_surge",
+    title: "IIT Kanpur SURGE Summer Research Fellowship",
+    organization: "Indian Institute of Technology Kanpur",
+    type: "Research Fellowship",
     branch: "General Engineering & Applied Sciences",
-    department: "Smart Infrastructure, Disaster Resilience & AI",
-    specialization: "Sensor IoT, Flood Inundation AI & Renewable Energy",
-    stipendOrPrize: "₹1,00,000 Cash Prize per problem statement + Incubation Support",
-    location: "Designated Nodal Centers Across India",
-    mode: "Hybrid",
-    deadline: "20 November 2025",
-    officialUrl: "https://www.sih.gov.in",
+    department: "Interdisciplinary Research & Computational Sciences",
+    specialization: "Scientific Computing, Finite Element Mechanics & Applied Sciences",
+    stipendOrPrize: "₹15,000 / month + Campus Hostel",
+    location: "IIT Kanpur Campus, Uttar Pradesh",
+    mode: "On-site",
+    deadline: "15 February 2027",
+    deadlineIso: "2027-02-15",
+    officialUrl: "https://www.iitk.ac.in/surge",
     verified: true,
-    eligibility: "College student teams of 6 members with at least 1 female team member.",
-    description: "National hackathon solving live problem statements provided by Central Ministries, State Governments, and Infrastructure PSUs.",
+    eligibility: "Undergraduates in 3rd year with minimum 7.5 CGPA from recognized institutions.",
+    description: "8-week intensive research program under senior faculty mentors, focusing on advanced simulations, structural mechanics, water modeling, and machine learning.",
   },
   {
     id: "opp_siemens_intern",
@@ -276,11 +259,30 @@ const DEFAULT_OPPORTUNITIES: OpportunityItem[] = [
     stipendOrPrize: "₹35,000 / month",
     location: "Gurugram / Pune",
     mode: "Hybrid",
-    deadline: "28 February 2026",
+    deadline: "28 February 2027",
+    deadlineIso: "2027-02-28",
     officialUrl: "https://www.siemens-energy.com/global/en/company/jobs.html",
     verified: true,
     eligibility: "Pre-final and final year B.Tech/M.Tech students with proficiency in ANSYS / Python.",
     description: "Hands-on engineering simulation on gas turbine blades, aerodynamic boundary layer dissipation, and structural fatigue life prediction.",
+  },
+  {
+    id: "opp_csir_intern",
+    title: "CSIR-CRRI National Summer Research Internship",
+    organization: "Central Road Research Institute (CSIR-CRRI)",
+    type: "Research Fellowship",
+    branch: "Civil & Infrastructure",
+    department: "Transportation & Geotechnical Systems",
+    specialization: "Pavement Mechanics, Subsurface Soil Stabilization & GIS",
+    stipendOrPrize: "Certificate + Research Project Credits + Laboratory Access",
+    location: "New Delhi",
+    mode: "On-site",
+    deadline: "31 March 2027",
+    deadlineIso: "2027-03-31",
+    officialUrl: "https://crridom.gov.in/content/training-programs",
+    verified: true,
+    eligibility: "B.Tech/M.Tech / M.Sc candidates with interest in highway materials, GIS and soil dynamics.",
+    description: "Work with premier transport scientists on accelerated pavement testing, satellite remote sensing for highway alignment, and geotechnical ground improvement.",
   },
   {
     id: "opp_asce_competition",
@@ -293,11 +295,30 @@ const DEFAULT_OPPORTUNITIES: OpportunityItem[] = [
     stipendOrPrize: "National Trophy + ₹75,000 Cash + International Convention Travel Grant",
     location: "Hyderabad / Bengaluru",
     mode: "On-site",
-    deadline: "15 April 2026",
+    deadline: "15 April 2027",
+    deadlineIso: "2027-04-15",
     officialUrl: "https://www.asce.org",
     verified: true,
-    eligibility: "Student members of ASCE or registered civil engineering students.",
-    description: "Build physical scaled structural models tested on a shake table, presenting complete engineering calculations, CAD drawings, and cost estimations.",
+    eligibility: "Student members of ASCE or registered infrastructure/earth sciences students.",
+    description: "Build physical scaled structural models tested on a shake table, presenting complete calculations, CAD drawings, and cost estimations.",
+  },
+  {
+    id: "opp_sih_hackathon",
+    title: "Smart India Hackathon (SIH) – Infrastructure & Clean Tech Theme",
+    organization: "Ministry of Education & AICTE",
+    type: "Hackathon & Competition",
+    branch: "General Engineering & Applied Sciences",
+    department: "Smart Infrastructure, Disaster Resilience & AI",
+    specialization: "Sensor IoT, Flood Inundation AI & Renewable Energy",
+    stipendOrPrize: "₹1,00,000 Cash Prize per problem statement + Incubation Support",
+    location: "Designated Nodal Centers Across India",
+    mode: "Hybrid",
+    deadline: "20 November 2027",
+    deadlineIso: "2027-11-20",
+    officialUrl: "https://www.sih.gov.in",
+    verified: true,
+    eligibility: "College student teams of 6 members with at least 1 female team member.",
+    description: "National hackathon solving live problem statements provided by Central Ministries, State Governments, and public institutions.",
   },
 ];
 
@@ -708,12 +729,50 @@ export function saveExamCalendars(items: ExamCalendarItem[]): void {
   localStorage.setItem("terramatrix_exam_calendars", JSON.stringify(items));
 }
 
+function getOpportunityTimestamp(item: OpportunityItem): number {
+  if (item.isRolling) return Number.MAX_SAFE_INTEGER - 1;
+  const raw = item.deadlineIso || item.deadline;
+  const parsed = new Date(raw).getTime();
+  return Number.isNaN(parsed) ? Number.MAX_SAFE_INTEGER - 2 : parsed;
+}
+
+export function getDeadlineUrgency(item: OpportunityItem): {
+  label: string;
+  tone: "gold" | "green" | "neutral";
+  daysLeft: number | null;
+} {
+  if (item.isRolling) return { label: "Rolling Intake", tone: "green", daysLeft: null };
+  const ts = getOpportunityTimestamp(item);
+  if (ts >= Number.MAX_SAFE_INTEGER - 2) return { label: "Open Call", tone: "neutral", daysLeft: null };
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+  const diffDays = Math.ceil((ts - now.getTime()) / (1000 * 60 * 60 * 24));
+  if (diffDays < 0) return { label: "Closed / Archive", tone: "neutral", daysLeft: diffDays };
+  if (diffDays === 0) return { label: "Closes Today", tone: "gold", daysLeft: 0 };
+  if (diffDays <= 14) return { label: `Closes in ${diffDays}d`, tone: "gold", daysLeft: diffDays };
+  return { label: `Closes in ${diffDays}d`, tone: "green", daysLeft: diffDays };
+}
+
+export function sortOpportunitiesByUrgency(items: OpportunityItem[]): OpportunityItem[] {
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+  const todayTs = now.getTime();
+  return [...items].sort((a, b) => {
+    const ta = getOpportunityTimestamp(a);
+    const tb = getOpportunityTimestamp(b);
+    const aUpcoming = ta >= todayTs;
+    const bUpcoming = tb >= todayTs;
+    if (aUpcoming !== bUpcoming) return aUpcoming ? -1 : 1;
+    return ta - tb;
+  });
+}
+
 export function loadOpportunities(): OpportunityItem[] {
   try {
     const raw = localStorage.getItem("terramatrix_opportunities");
-    if (raw) return JSON.parse(raw);
+    if (raw) return sortOpportunitiesByUrgency(JSON.parse(raw));
   } catch { /* ignore invalid JSON */ }
-  return DEFAULT_OPPORTUNITIES;
+  return sortOpportunitiesByUrgency(DEFAULT_OPPORTUNITIES);
 }
 
 export function saveOpportunities(items: OpportunityItem[]): void {

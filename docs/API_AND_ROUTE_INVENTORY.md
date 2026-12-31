@@ -10,10 +10,10 @@
 | `/` | Homepage & Platform Overview | Public | No |
 | `/courses` | Course Catalog & Domain Explorer | Public | No |
 | `/courses/:id` | Course Syllabus & Detail Page | Public | No |
-| `/events` | Unified Events Hub (Webinars, Workshops & Internships/Fellowships) | Public | No |
+| `/events` | Opportunities & Events Hub (Internships & Fellowships First, Webinars, Workshops) | Public | No |
 | `/webinars` | Upcoming & Past Technical Webinars (Events Hub) | Public | No |
-| `/workshops` | Engineering Workshops (Events Hub) | Public | No |
-| `/exam-prep` | CBT Simulator, Interview & Viva Simulator & Exam Calendars | Public (Free Sample) / Registered | No |
+| `/workshops` | Applied Workshops (Events Hub) | Public | No |
+| `/exam-prep` | Assessment Engine: Timed CBT (MCQ/MSQ/NAT), PYQ Archive, Topic Tutor, Viva Simulator & Calendars | Public (Free Sample) / Registered | No |
 | `/knowledge-hub` | Engineering Reference: Codes, Handbooks, Calculators & Glossaries | Public | No |
 | `/tma-shorts` | Phase 2 Held: Concept Explainers & Physics Reels | Feature-Flagged (Phase 2) | No |
 | `/learning-videos` | Phase 2 Held: Recorded Learning Library | Feature-Flagged (Phase 2) | No |

@@ -20,15 +20,21 @@ export type ExamHeadCategory =
 
 export type ExamDifficulty = "Foundational" | "Intermediate" | "Advanced";
 
+type ExamQuestionType = "MCQ" | "MSQ" | "NAT";
+
 export type ExamQuestion = {
   id: string;
   trackId: ExamTrackId;
   trackName: string;
   topic: string;
   subtopic?: string;
+  questionType?: ExamQuestionType;
   question: string;
   options: string[];
   correctIndex: number;
+  correctIndices?: number[];
+  natRange?: [number, number];
+  natUnit?: string;
   explanation: string;
   source: string; // e.g. "GATE 2024 IIT IISc", "GATE 2023 IIT Kanpur", "ESE 2023"
   year?: number;
@@ -279,10 +285,11 @@ export const EXAM_QUESTIONS: ExamQuestion[] = [
     trackId: "gate_general",
     trackName: "GATE Engineering Mathematics",
     topic: "Linear Algebra & Eigenvalues",
-    question: "A 2 × 2 real matrix M has trace equal to 7 and determinant equal to 12. What are the eigenvalues of M?",
-    options: ["λ = 3 and λ = 4", "λ = 2 and λ = 6", "λ = 1 and λ = 12", "λ = -3 and λ = -4"],
+    questionType: "MCQ",
+    question: "A $2 \\times 2$ real matrix $M$ has trace equal to $7$ and determinant equal to $12$. What are the eigenvalues of $M$?",
+    options: ["$\\lambda = 3$ and $\\lambda = 4$", "$\\lambda = 2$ and $\\lambda = 6$", "$\\lambda = 1$ and $\\lambda = 12$", "$\\lambda = -3$ and $\\lambda = -4$"],
     correctIndex: 0,
-    explanation: "For any square matrix, the sum of eigenvalues equals the trace, and the product of eigenvalues equals the determinant: λ₁ + λ₂ = 7 and λ₁ · λ₂ = 12. The characteristic polynomial is λ² - (trace)λ + det = λ² - 7λ + 12 = (λ - 3)(λ - 4) = 0. Hence, eigenvalues are λ = 3 and λ = 4.",
+    explanation: "For any square matrix, $\\lambda_1 + \\lambda_2 = \\text{trace}(M) = 7$ and $\\lambda_1 \\cdot \\lambda_2 = \\det(M) = 12$. Solving the characteristic equation $\\lambda^2 - 7\\lambda + 12 = (\\lambda - 3)(\\lambda - 4) = 0$ gives $\\lambda = 3, 4$.",
     source: "GATE 2024 IIT IISc PYQ",
     year: 2024,
     difficulty: "Foundational",
@@ -294,14 +301,33 @@ export const EXAM_QUESTIONS: ExamQuestion[] = [
     trackId: "gate_general",
     trackName: "GATE Engineering Mathematics",
     topic: "Calculus & Vector Theorems",
-    question: "Using Gauss Divergence Theorem, evaluate the surface integral ∬_S F · n̂ dS, where F = x î + y ĵ + z k̂ and S is the sphere x² + y² + z² = a².",
-    options: ["4π a³", "3π a³", "(4/3) π a³", "2π a³"],
+    questionType: "MCQ",
+    question: "Using Gauss Divergence Theorem, evaluate $\\iint_S \\vec{F} \\cdot \\hat{n}\\,dS$, where $\\vec{F} = x\\hat{i} + y\\hat{j} + z\\hat{k}$ and $S$ is the closed sphere $x^2 + y^2 + z^2 = a^2$.",
+    options: ["$4\\pi a^3$", "$3\\pi a^3$", "$\\frac{4}{3}\\pi a^3$", "$2\\pi a^3$"],
     correctIndex: 0,
-    explanation: "By Gauss's Divergence Theorem: ∬_S F · n̂ dS = ∭_V (∇ · F) dV. Here ∇ · F = ∂(x)/∂x + ∂(y)/∂y + ∂(z)/∂z = 1 + 1 + 1 = 3. The volume of the sphere of radius a is V = (4/3)π a³. Therefore: ∭_V 3 dV = 3 × ((4/3)π a³) = 4π a³.",
+    explanation: "By Gauss Divergence Theorem: $\\iint_S \\vec{F} \\cdot \\hat{n}\\,dS = \\iiint_V (\\nabla \\cdot \\vec{F})\\,dV$. Here $\\nabla \\cdot \\vec{F} = 1 + 1 + 1 = 3$, and $V = \\frac{4}{3}\\pi a^3$. Therefore the surface integral is $3 \\times \\frac{4}{3}\\pi a^3 = 4\\pi a^3$.",
     source: "GATE 2023 IIT Kanpur PYQ",
     year: 2023,
     difficulty: "Intermediate",
     formulaOrSnippet: "\\iint_S \\vec{F} \\cdot \\hat{n}\\,dS = \\iiint_V (\\nabla \\cdot \\vec{F})\\,dV",
+    isSample: true,
+  },
+  {
+    id: "gate-math-nat-01",
+    trackId: "gate_general",
+    trackName: "GATE Engineering Mathematics",
+    topic: "Numerical Methods",
+    questionType: "NAT",
+    question: "Using Newton-Raphson iteration $x_{n+1} = x_n - \\frac{f(x_n)}{f'(x_n)}$ on $f(x) = x^3 - 2x - 5 = 0$ starting at $x_0 = 2.0$, compute $x_1$ (rounded to two decimal places).",
+    options: [],
+    correctIndex: 0,
+    natRange: [2.09, 2.11],
+    natUnit: "",
+    explanation: "At $x_0 = 2.0$: $f(2) = 8 - 4 - 5 = -1$ and $f'(x) = 3x^2 - 2 \\Rightarrow f'(2) = 10$. Hence $x_1 = 2.0 - (-1)/10 = 2.10$.",
+    source: "GATE 2023 PYQ Pattern (NAT)",
+    year: 2023,
+    difficulty: "Intermediate",
+    formulaOrSnippet: "x_{n+1} = x_n - \\frac{f(x_n)}{f'(x_n)}",
     isSample: true,
   },
   {
@@ -1871,18 +1897,98 @@ export const EXAM_QUESTIONS: ExamQuestion[] = [
     trackId: "isro_barc_psu",
     trackName: "ISRO Scientist/SC & BARC Scientific Officer",
     topic: "Instrumentation & Sensors",
-    question: "A first-order temperature sensor with mass m, specific heat c, surface area A, and convection coefficient h is plunged into a high-temperature rocket plume. The dynamic time constant τ of the sensor is:",
-    options: ["(m · c) / (h · A)", "(h · A) / (m · c)", "(m · h) / (c · A)", "sqrt((m · c) / (h · A))"],
+    question: "A first-order temperature sensor with mass $m$, specific heat $c$, surface area $A$, and convection coefficient $h$ is plunged into a hot gas stream. The dynamic time constant $\\tau$ of the sensor is:",
+    options: ["$\\frac{mc}{hA}$", "$\\frac{hA}{mc}$", "$\\frac{mh}{cA}$", "$\\sqrt{\\frac{mc}{hA}}$"],
     correctIndex: 0,
-    explanation: "The lumped thermal capacitance equation is m c (dT/dt) + h A (T - T_inf) = 0. Rearranging into standard first-order form: τ (dT/dt) + T = T_inf, yielding τ = (m c) / (h A).",
+    explanation: "The lumped thermal capacitance balance is $mc\\frac{dT}{dt} + hA(T - T_\\infty) = 0$. Rewriting as $\\tau \\frac{dT}{dt} + T = T_\\infty$ gives $\\tau = \\frac{mc}{hA}$.",
     source: "DRDO / ISRO Scientist Recruitment 2020",
     year: 2020,
     difficulty: "Intermediate",
+    formulaOrSnippet: "\\tau = \\frac{mc}{hA}",
     isSample: false,
+  },
+  {
+    id: "gate-ce-msq-01",
+    trackId: "gate_civil",
+    trackName: "GATE Civil & Infrastructure Engineering (CE)",
+    topic: "Structural Analysis & Mechanics",
+    questionType: "MSQ",
+    question: "Which of the following statements are CORRECT regarding Limit State of Collapse in flexure per IS 456:2000?",
+    options: [
+      "Maximum compressive strain in concrete at outermost compression fibre is $0.0035$",
+      "Plane sections normal to the axis remain plane after bending",
+      "Tensile strength of concrete is fully utilized up to modulus of rupture",
+      "Design stress block area factor is $0.36 f_{ck} b x_u$"
+    ],
+    correctIndex: 0,
+    correctIndices: [0, 1, 3],
+    explanation: "Per IS 456 Clause 38.1, plane sections remain plane, peak concrete compression strain is $0.0035$, concrete tensile strength is ignored in flexure collapse checks, and the compressive force equals $0.36 f_{ck} b x_u$.",
+    source: "GATE CE 2024 Pattern (MSQ)",
+    year: 2024,
+    difficulty: "Intermediate",
+    formulaOrSnippet: "C = 0.36 f_{ck} b x_u",
+    isSample: true,
+  },
+  {
+    id: "gate-ce-nat-01",
+    trackId: "gate_civil",
+    trackName: "GATE Civil & Infrastructure Engineering (CE)",
+    topic: "Soil Mechanics & Foundations",
+    questionType: "NAT",
+    question: "A saturated clay sample has specific gravity $G_s = 2.70$ and void ratio $e = 0.81$. Compute its water content $w$ in percentage ($%$, rounded to nearest integer).",
+    options: [],
+    correctIndex: 0,
+    natRange: [29.8, 30.2],
+    natUnit: "%",
+    explanation: "From the basic phase relation $S \\cdot e = w \\cdot G_s$ with saturation $S = 1.0$: $w = \\frac{e}{G_s} = \\frac{0.81}{2.70} = 0.30 = 30\\%$.",
+    source: "GATE CE 2023 Pattern (NAT)",
+    year: 2023,
+    difficulty: "Foundational",
+    formulaOrSnippet: "S \\cdot e = w \\cdot G_s",
+    isSample: true,
   },
 ];
 
-// Helper functions for exam management
+export type UserQuestionResponse = {
+  selectedIndex?: number;
+  selectedIndices?: number[];
+  natValue?: string;
+};
+
+export function isQuestionAttempted(q: ExamQuestion, response?: UserQuestionResponse): boolean {
+  if (!response) return false;
+  const qType = q.questionType || "MCQ";
+  if (qType === "NAT") return Boolean(response.natValue && response.natValue.trim() !== "");
+  if (qType === "MSQ") return Boolean(response.selectedIndices && response.selectedIndices.length > 0);
+  return response.selectedIndex !== undefined;
+}
+
+export function evaluateQuestionResponse(q: ExamQuestion, response?: UserQuestionResponse): {
+  attempted: boolean;
+  isCorrect: boolean;
+  deltaMarks: number;
+} {
+  const attempted = isQuestionAttempted(q, response);
+  if (!attempted || !response) return { attempted: false, isCorrect: false, deltaMarks: 0 };
+
+  const qType = q.questionType || "MCQ";
+  if (qType === "NAT" && q.natRange) {
+    const parsed = Number(response.natValue);
+    const isCorrect = !Number.isNaN(parsed) && parsed >= q.natRange[0] && parsed <= q.natRange[1];
+    return { attempted: true, isCorrect, deltaMarks: isCorrect ? 1 : 0 };
+  }
+
+  if (qType === "MSQ") {
+    const expected = [...(q.correctIndices || [q.correctIndex])].sort((a, b) => a - b);
+    const picked = [...(response.selectedIndices || [])].sort((a, b) => a - b);
+    const isCorrect = expected.length === picked.length && expected.every((val, i) => val === picked[i]);
+    return { attempted: true, isCorrect, deltaMarks: isCorrect ? 1 : 0 };
+  }
+
+  const isCorrect = response.selectedIndex === q.correctIndex;
+  return { attempted: true, isCorrect, deltaMarks: isCorrect ? 1 : -0.33 };
+}
+
 export function loadExamTracks(): ExamTrack[] {
   return EXAM_TRACKS;
 }
@@ -1906,8 +2012,8 @@ export function shuffleQuestions<T>(array: T[]): T[] {
 
 /**
  * Returns a randomized test paper for CBT Simulator.
- * Shuffles the question pool AND shuffles option choices ABCD dynamically for each question
- * so every single test run is fresh and unique.
+ * Shuffles the question pool AND shuffles option choices dynamically while preserving
+ * MCQ, MSQ (multiple-select indices), and NAT (numeric range) grading integrity.
  */
 export function getRandomCbtQuestions(trackId: string, count: number = 15): ExamQuestion[] {
   let pool = EXAM_QUESTIONS.filter((q) => {
@@ -1918,25 +2024,31 @@ export function getRandomCbtQuestions(trackId: string, count: number = 15): Exam
     pool = [...EXAM_QUESTIONS];
   }
 
-  // Shuffle pool
   const shuffledPool = shuffleQuestions(pool);
   const selected = shuffledPool.slice(0, Math.min(count, shuffledPool.length));
 
-  // Dynamically shuffle options for each question so choices ABCD are never identical across runs
   return selected.map((q, idx) => {
-    const originalCorrectText = q.options[q.correctIndex];
-    const optionObjs = q.options.map((opt) => ({
+    const qType = q.questionType || "MCQ";
+    if (qType === "NAT" || q.options.length === 0) {
+      return { ...q, id: `${q.id}-rnd-${Date.now()}-${idx}` };
+    }
+
+    const expectedSet = new Set(qType === "MSQ" ? (q.correctIndices || [q.correctIndex]) : [q.correctIndex]);
+    const optionObjs = q.options.map((opt, origIdx) => ({
       text: opt,
-      isCorrect: opt === originalCorrectText,
+      isCorrect: expectedSet.has(origIdx),
     }));
     const shuffledOptions = shuffleQuestions(optionObjs);
-    const newCorrectIdx = shuffledOptions.findIndex((o) => o.isCorrect);
+    const nextCorrectIndices = shuffledOptions
+      .map((o, pos) => (o.isCorrect ? pos : -1))
+      .filter((pos) => pos >= 0);
 
     return {
       ...q,
       id: `${q.id}-rnd-${Date.now()}-${idx}`,
       options: shuffledOptions.map((o) => o.text),
-      correctIndex: newCorrectIdx >= 0 ? newCorrectIdx : 0,
+      correctIndex: nextCorrectIndices[0] ?? 0,
+      correctIndices: qType === "MSQ" ? nextCorrectIndices : q.correctIndices,
     };
   });
 }

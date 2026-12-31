@@ -203,7 +203,7 @@ function AppRoutes() {
         <div className="tm3-bootstrap__brand"><img src={logo} alt="" /></div>
         <div>
           <span>TerraMatrix Academy</span>
-          <strong>Preparing your engineering intelligence platform</strong>
+          <strong>Preparing your learning & research platform</strong>
           <div className="tm3-loader"><i /></div>
         </div>
       </div>
@@ -219,7 +219,7 @@ function AppRoutes() {
       {!workspace && (
         <>
           <div className="tm3-topline">
-            <span>Engineering Intelligence Platform</span>
+            <span>Applied Sciences & Technical Intelligence</span>
             <span className="tm3-topline__message">Learn · Practice · Certify</span>
             <Link to="/student">Explore programmes <ArrowUpRight size={14} /></Link>
           </div>
@@ -237,7 +237,7 @@ function AppRoutes() {
 
                 <nav id="tm3-primary-navigation" className="tm3-nav tm3-nav--desktop" aria-label="Primary navigation">
                   <NavLink to="/student" className={({ isActive }) => isActive ? "is-active" : ""}>Courses</NavLink>
-                  <NavLink to="/events" className={({ isActive }) => isActive ? "is-active" : ""}>Events</NavLink>
+                  <NavLink to="/events" className={({ isActive }) => isActive ? "is-active" : ""}>Opportunities & Events</NavLink>
                   <NavLink to="/exam-prep" className={({ isActive }) => isActive ? "is-active" : ""}>Exam & Interview Prep</NavLink>
                   <NavLink to="/knowledge-hub" className={({ isActive }) => isActive ? "is-active" : ""}>Knowledge Hub</NavLink>
                   {LAUNCH_FLAGS.showLearningLibraryPublic && (
@@ -414,7 +414,7 @@ function AppRoutes() {
                       className={({ isActive }) => `tm3-mobile-drawer__link ${isActive ? "is-active" : ""}`}
                       onClick={closeMenus}
                     >
-                      <span>Events & Fellowships</span>
+                      <span>Opportunities & Events</span>
                       <ArrowUpRight size={15} style={{ opacity: 0.5 }} aria-hidden="true" />
                     </NavLink>
 
@@ -549,12 +549,12 @@ function AppRoutes() {
           <div className="tm3-footer__main">
             <div className="tm3-footer__brand">
               <img src={logo} alt="" />
-              <div><strong>TerraMatrix Academy</strong><span>Engineering intelligence for lifelong learning.</span></div>
+              <div><strong>TerraMatrix Academy</strong><span>Applied learning intelligence across technical and scientific disciplines.</span></div>
             </div>
             <div>
               <h3>Explore</h3>
               <Link to="/student">Courses</Link>
-              <Link to="/events">Events & Fellowships</Link>
+              <Link to="/events">Opportunities & Events</Link>
               <Link to="/exam-prep">Exam & Interview Prep</Link>
               <Link to="/knowledge-hub">Knowledge Hub</Link>
               {LAUNCH_FLAGS.showLearningLibraryPublic && <Link to="/learning-videos">Learning library</Link>}
@@ -566,7 +566,7 @@ function AppRoutes() {
             </div>
             <div className="tm3-footer__statement">
               <h3>Built for applied learning</h3>
-              <p>Connecting education, practice, research, innovation and professional growth in one engineering ecosystem.</p>
+              <p>Connecting structured courses, practice labs, competitive exam preparation, open research calls and verified certification.</p>
             </div>
           </div>
           <div className="tm3-footer__bottom">

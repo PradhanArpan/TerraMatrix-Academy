@@ -57,6 +57,11 @@ import {
   type Course,
   type Instructor,
 } from "../lib/catalogData";
+import {
+  getDeadlineUrgency,
+  loadOpportunities,
+  type OpportunityItem,
+} from "../lib/knowledgeHubData";
 
 type EnquiryForm = {
   name: string;
@@ -196,6 +201,7 @@ const journey = [
 export default function Home() {
   const [courses, setCourses] = useState<Course[]>([]);
   const [instructors, setInstructors] = useState<Instructor[]>([]);
+  const [opportunities, setOpportunities] = useState<OpportunityItem[]>([]);
   const [eventCount, setEventCount] = useState(0);
   const [showEnquiry, setShowEnquiry] = useState(false);
   const [form, setForm] = useState<EnquiryForm>(emptyForm);
@@ -217,6 +223,7 @@ export default function Home() {
   useEffect(() => {
     setCourses(loadCourses());
     setInstructors(loadInstructors());
+    setOpportunities(loadOpportunities().slice(0, 3));
     setEventCount(loadEvents("webinars").length + loadEvents("workshops").length);
   }, []);
 
@@ -283,9 +290,9 @@ export default function Home() {
         <div className="tm3-hero__inner">
           <div className="tm3-hero__copy">
             <Eyebrow tone="light">Beyond a traditional LMS</Eyebrow>
-            <h1>Engineering learning that moves from <span>knowledge to impact.</span></h1>
+            <h1>Applied learning that moves from <span>knowledge to impact.</span></h1>
             <p className="tm3-hero__lead">
-              TerraMatrix Academy is an engineering intelligence platform connecting structured learning, practical skill development, research, collaboration and professional certification.
+              TerraMatrix Academy connects structured programmes, competitive exam & interview preparation, free fellowships & internships, research practice and verified certification—built on deep technical roots and expanding across disciplines.
             </p>
             <div className="tm3-hero__actions">
               <Link className="tm3-button tm3-button--lime" to="/student">Explore learning pathways <ArrowRight size={18} /></Link>
@@ -344,8 +351,8 @@ export default function Home() {
         <div className="tm3-shell">
           <SectionHeading
             eyebrow="Featured learning"
-            title="Build capabilities that engineering practice actually demands."
-            description="Choose focused learning experiences designed around tools, decisions, field realities and professional outcomes—not content consumption alone."
+            title="Build capabilities that practice and research actually demand."
+            description="Choose focused learning experiences designed around analytical tools, real-world problems and measurable outcomes—not passive video watching."
           />
 
           {featuredCourses.length === 0 ? (
@@ -394,8 +401,8 @@ export default function Home() {
         <div className="tm3-shell">
           <SectionHeading
             eyebrow="The TerraMatrix model"
-            title="One platform. Five connected dimensions of engineering growth."
-            description="Learning becomes valuable when it is connected to practice, inquiry, collaboration and recognised achievement."
+            title="One platform. Five connected dimensions of capability."
+            description="Learning becomes valuable when it connects structured study with fellowships, exam practice, reference tools and recognised achievement."
             align="center"
           />
           <div className="tm3-pillar-grid">
@@ -412,9 +419,9 @@ export default function Home() {
       <section className="tm3-section">
         <div className="tm3-shell">
           <SectionHeading
-            eyebrow="Academic domains"
-            title="Designed for the evolving engineering landscape."
-            description="The academy begins with civil engineering and expands through computational, geospatial and AI-enabled professional practice."
+            eyebrow="Current Academic Core"
+            title="Built deep in infrastructure & computation, expanding outward."
+            description="Beginning with civil, infrastructure, geospatial, computational and AI-enabled practice, our architecture scales naturally to quantitative and applied sciences."
           />
           <div className="tm3-domain-grid">
             {domains.map((domain) => (
@@ -591,12 +598,71 @@ export default function Home() {
         </div>
       </section>
 
+      {opportunities.length > 0 && (
+        <section className="tm3-section">
+          <div className="tm3-shell">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 16, flexWrap: "wrap", marginBottom: 24 }}>
+              <div>
+                <Eyebrow>Free Open Calls · Nearest Deadline First</Eyebrow>
+                <h2 style={{ margin: "6px 0 6px" }}>Internships, fellowships & research calls</h2>
+                <p style={{ margin: 0, color: "var(--tm3-text-soft)", maxWidth: 640 }}>
+                  Curated institutional fellowships, industrial internships and national competitions—always free to browse and sorted by closing date.
+                </p>
+              </div>
+              <Link className="tm3-button tm3-button--outline" to="/events">
+                View all opportunities <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16 }}>
+              {opportunities.map((opp) => {
+                const urgency = getDeadlineUrgency(opp);
+                return (
+                  <article
+                    key={opp.id}
+                    style={{
+                      background: "var(--tm3-surface)",
+                      border: "1px solid var(--tm3-border)",
+                      borderRadius: 18,
+                      padding: 20,
+                      display: "grid",
+                      gap: 10,
+                      boxShadow: "var(--tm3-shadow-sm)",
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                      <Badge tone="green">{opp.type}</Badge>
+                      <Badge tone={urgency.tone}>{urgency.label}</Badge>
+                    </div>
+                    <h3 style={{ margin: 0, fontSize: "1.02rem", color: "var(--tm3-ink)" }}>{opp.title}</h3>
+                    <div style={{ fontSize: "0.8rem", fontWeight: 700, color: "var(--tm3-primary-ink)" }}>
+                      {opp.organization}
+                    </div>
+                    <div style={{ fontSize: "0.8rem", color: "var(--tm3-text-soft)" }}>
+                      <strong>Stipend:</strong> {opp.stipendOrPrize} · <strong>Due:</strong> {opp.deadline}
+                    </div>
+                    <a
+                      href={opp.officialUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="tm3-button tm3-button--ghost"
+                      style={{ justifyContent: "flex-start", paddingInline: 0 }}
+                    >
+                      Apply on official portal <ArrowRight size={15} aria-hidden="true" />
+                    </a>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
+
       <section className="tm3-cta">
         <div>
           <Eyebrow tone="light">Start a conversation</Eyebrow>
           <h2>Build the next capability pathway with TerraMatrix.</h2>
           <p>
-            For students, instructors, institutions and industry teams seeking focused training, collaborative learning or a customised engineering programme.
+            For students, instructors, institutions and industry teams seeking focused training, collaborative learning or a customised technical programme.
           </p>
         </div>
         <div className="tm3-cta__actions">
